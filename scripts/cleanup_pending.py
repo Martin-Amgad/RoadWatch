@@ -54,16 +54,30 @@ def list_pending(storage):
     return all_items
 
 
+ANALYSIS_MAX_AGE_HOURS = 24
+
+
+def delete_expired_analyses(database_url):
+    import psycopg
+
+    with psycopg.connect(database_url, connect_timeout=10) as connection:
+        cursor = connection.execute(
+            'DELETE FROM public.analyses WHERE created_at < now() - make_interval(hours => %s)',
+            (ANALYSIS_MAX_AGE_HOURS,),
+        )
+        return cursor.rowcount
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
-    load_dotenv(ROOT / '.env')
+    load_dotenv(ROOT / '.env')  
     url = os.getenv('SUPABASE_URL')
-    key = os.getenv('SUPABASE_SECRET_KEY')
+    key = os.getenv('SUPABASE_SERVICE_KEY')
     bucket = os.getenv('SUPABASE_BUCKET', 'road-images')
     if not url or not key:
-        raise SystemExit('SUPABASE_URL and SUPABASE_SECRET_KEY must be set')
+        raise SystemExit('SUPABASE_URL and SUPABASE_SERVICE_KEY must be set')
     from supabase import create_client
 
     client = create_client(url, key)
@@ -78,7 +92,11 @@ def main():
         return
     for start in range(0, len(expired), 100):
         storage.remove(expired[start:start + 100])
-    print(f'Deleted {len(expired)} old pending images')
+        print(f'Deleted {len(expired)} old pending images')
+    database_url = os.getenv('DATABASE_URL')
+    if not database_url:
+        raise SystemExit('DATABASE_URL must be set to delete expired analyses')
+    print(f'Deleted {delete_expired_analyses(database_url)} expired analyses')
 
 
 if __name__ == '__main__':

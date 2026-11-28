@@ -9,10 +9,10 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     load_dotenv(ROOT / '.env')
     url = os.getenv('SUPABASE_URL')
-    key = os.getenv('SUPABASE_SECRET_KEY')
+    key = os.getenv('SUPABASE_SERVICE_KEY')
     bucket = os.getenv('SUPABASE_BUCKET', 'road-images')
     if not url or not key:
-        raise SystemExit('SUPABASE_URL and SUPABASE_SECRET_KEY are required')
+        raise SystemExit('SUPABASE_URL and SUPABASE_SERVICE_KEY are required')
     from supabase import create_client
 
     storage = create_client(url, key).storage
