@@ -1,68 +1,53 @@
 import 'dart:io';
 
-import 'package:roadwatch_mobile/core/errors/app_exception.dart';
-import 'package:roadwatch_mobile/features/report/domain/report_models.dart';
-import 'package:roadwatch_mobile/features/report/domain/report_repository.dart';
+import '../../../core/errors/app_exception.dart';
+import '../domain/report_models.dart';
+import '../domain/report_repository.dart';
 
-/// What the mock should simulate. Change [MockReportRepository.scenario]
-/// to exercise every UI state (M-7) without a backend.
 enum MockScenario {
   success,
   noDetections,
-  timeout,
-  noConnection,
+  analysisTimeout,
   badImage,
-  serverError,
-
-  /// The first analysis ID is rejected on submit as expired; the controller
-  /// should re-analyze and the second submit should succeed.
+  submitFailure,
   analysisExpiredOnce,
 }
 
 class MockReportRepository implements ReportRepository {
-  MockReportRepository({
-    this.scenario = MockScenario.success,
-    this.delay = const Duration(milliseconds: 1500),
-  });
+  MockReportRepository({this.scenario = MockScenario.success});
+
+  static const Duration _latency = Duration(milliseconds: 900);
+  static const String _sampleReportId = 'b2c1d4a0-8f55-4a0e-9a63-2f1f4e9d7c10';
 
   final MockScenario scenario;
-  final Duration delay;
-
-  /// Counts analyze() calls so every analysis gets a fresh ID, like the server.
-  int _analysisCount = 0;
-
-  String get _firstAnalysisId => 'mock-analysis-1';
+  bool _hasRaisedExpiry = false;
 
   @override
   Future<AnalysisResult> analyze(File image) async {
-    await Future<void>.delayed(delay);
-
-    final id = 'mock-analysis-${++_analysisCount}';
+    await Future<void>.delayed(_latency);
 
     switch (scenario) {
-      case MockScenario.timeout:
-        throw const RequestTimeoutException();
-      case MockScenario.noConnection:
-        throw const NoConnectionException();
+      case MockScenario.analysisTimeout:
+        throw const AppException(AppErrorKind.timeout);
       case MockScenario.badImage:
-        throw const InvalidImageException();
-      case MockScenario.serverError:
-        throw const ServerException(statusCode: 500);
+        throw const AppException(AppErrorKind.invalidImage);
       case MockScenario.noDetections:
-        return AnalysisResult(
-          analysisId: id,
-          detections: const [],
+        return const AnalysisResult(
+          analysisId: 'mock-analysis-empty',
+          damageCategory: null,
+          confidence: 0,
+          detections: [],
           severity: Severity.none,
-          severityScore: 0.0,
+          severityScore: 0,
         );
       case MockScenario.success:
+      case MockScenario.submitFailure:
       case MockScenario.analysisExpiredOnce:
-        return AnalysisResult(
-          analysisId: id,
-          detections: const [
-            Detection(classId: 'longitudinal_crack', confidence: 0.91),
-            Detection(classId: 'pothole', confidence: 0.78),
-          ],
+        return const AnalysisResult(
+          analysisId: 'mock-analysis-1',
+          damageCategory: 'pothole',
+          confidence: 0.82,
+          detections: [Detection(classId: 'pothole', confidence: 0.82)],
           severity: Severity.high,
           severityScore: 0.74,
         );
@@ -71,37 +56,20 @@ class MockReportRepository implements ReportRepository {
 
   @override
   Future<SubmittedReport> submit(ReportSubmission submission) async {
-    await Future<void>.delayed(delay);
+    await Future<void>.delayed(_latency);
 
-    switch (scenario) {
-      case MockScenario.timeout:
-        throw const RequestTimeoutException();
-      case MockScenario.noConnection:
-        throw const NoConnectionException();
-      case MockScenario.badImage:
-        throw const InvalidImageException();
-      case MockScenario.serverError:
-        throw const ServerException(statusCode: 500);
-      case MockScenario.analysisExpiredOnce:
-        // Only the very first ID is "expired". Anything fresher succeeds,
-        // which proves the controller really sent a new analysis_id.
-        if (submission.analysisId == _firstAnalysisId) {
-          throw const AnalysisExpiredException();
-        }
-        return const SubmittedReport(
-          reportId: 'MOCK-0003',
-          severity: Severity.high,
-        );
-      case MockScenario.noDetections:
-        return const SubmittedReport(
-          reportId: 'MOCK-0002',
-          severity: Severity.none,
-        );
-      case MockScenario.success:
-        return const SubmittedReport(
-          reportId: 'MOCK-0001',
-          severity: Severity.high,
-        );
+    if (scenario == MockScenario.submitFailure) {
+      throw const AppException(AppErrorKind.noConnection);
     }
+    if (scenario == MockScenario.analysisExpiredOnce && !_hasRaisedExpiry) {
+      _hasRaisedExpiry = true;
+      throw const AppException(AppErrorKind.analysisExpired);
+    }
+
+    return const SubmittedReport(
+      reportId: _sampleReportId,
+      damageCategory: 'pothole',
+      severity: Severity.high,
+    );
   }
 }

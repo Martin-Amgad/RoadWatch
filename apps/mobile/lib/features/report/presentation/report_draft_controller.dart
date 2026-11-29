@@ -1,249 +1,192 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart' show ImageSource;
 
-import '../../../app/router.dart' show AppRoutes;
-import '../../../core/errors/app_exception.dart'
-    show AnalysisExpiredException, AppException;
+import '../../../core/errors/app_exception.dart';
+import '../../../core/services/image_source_service.dart';
 import '../../../core/services/location_service.dart';
-import '../../../providers.dart'
-    show imageSourceServiceProvider, locationServiceProvider, reportRepositoryProvider;
+import '../../../providers.dart';
 import '../domain/report_models.dart';
+import '../domain/report_repository.dart';
 
-/// Immutable snapshot of the in-memory report draft.
-///
-/// Shape matches the final architecture §6:
-///  - [image]      local File from image_picker
-///  - [location]   sealed LocationResult (never null; starts as pending)
-///  - [analysis]   AsyncValue<AnalysisResult> (starts as loading on pick)
-///  - [submission] nullable AsyncValue<SubmittedReport> (null until submit)
-///  - [notes]      optional user text (trimmed before submit)
-///  - [pickerError] surfaced when camera/gallery fails
+enum AnalysisPhase { idle, loading, success, failure }
+
+const Object _unset = Object();
+
 class ReportDraftState {
   const ReportDraftState({
     this.image,
-    this.location = const LocationUnavailable(),
-    this.analysis = const AsyncValue<AnalysisResult>.loading(),
-    this.submission,
-    this.notes,
-    this.pickerError,
+    this.location = const LocationResult.checking(),
+    this.analysisPhase = AnalysisPhase.idle,
+    this.analysis,
+    this.analysisError,
+    this.notes = '',
+    this.isSubmitting = false,
+    this.submitError,
+    this.submitted,
+    this.pickerFailed = false,
   });
 
   final File? image;
   final LocationResult location;
-  final AsyncValue<AnalysisResult> analysis;
-  final AsyncValue<SubmittedReport>? submission;
-  final String? notes;
-  final Object? pickerError;
+  final AnalysisPhase analysisPhase;
+  final AnalysisResult? analysis;
+  final AppException? analysisError;
+  final String notes;
+  final bool isSubmitting;
+  final AppException? submitError;
+  final SubmittedReport? submitted;
+  final bool pickerFailed;
+
+  bool get isAnalyzing =>
+      analysisPhase == AnalysisPhase.idle ||
+      analysisPhase == AnalysisPhase.loading;
 
   bool get canSubmit =>
       image != null &&
-      location is LocationFound &&
-      !analysis.isLoading &&
-      !analysis.hasError &&
-      (submission?.isLoading ?? false) == false;
+      analysisPhase == AnalysisPhase.success &&
+      analysis != null &&
+      location.isFound &&
+      !isSubmitting;
 
   ReportDraftState copyWith({
-    File? image,
     LocationResult? location,
-    AsyncValue<AnalysisResult>? analysis,
-    AsyncValue<SubmittedReport>? submission,
+    AnalysisPhase? analysisPhase,
+    Object? analysis = _unset,
+    Object? analysisError = _unset,
     String? notes,
-    Object? pickerError,
-    bool clearSubmission = false,
-    bool clearPickerError = false,
+    bool? isSubmitting,
+    Object? submitError = _unset,
+    Object? submitted = _unset,
+    bool? pickerFailed,
   }) {
     return ReportDraftState(
-      image: image ?? this.image,
+      image: image,
       location: location ?? this.location,
-      analysis: analysis ?? this.analysis,
-      submission: clearSubmission ? null : (submission ?? this.submission),
+      analysisPhase: analysisPhase ?? this.analysisPhase,
+      analysis: identical(analysis, _unset)
+          ? this.analysis
+          : analysis as AnalysisResult?,
+      analysisError: identical(analysisError, _unset)
+          ? this.analysisError
+          : analysisError as AppException?,
       notes: notes ?? this.notes,
-      pickerError: clearPickerError ? null : (pickerError ?? this.pickerError),
+      isSubmitting: isSubmitting ?? this.isSubmitting,
+      submitError: identical(submitError, _unset)
+          ? this.submitError
+          : submitError as AppException?,
+      submitted: identical(submitted, _unset)
+          ? this.submitted
+          : submitted as SubmittedReport?,
+      pickerFailed: pickerFailed ?? this.pickerFailed,
     );
   }
 }
 
-/// Owns the in-memory report draft. Coordinates:
-///  - image picking
-///  - parallel analysis + location lookup
-///  - submission with one-shot expired-analysis recovery
-///  - navigation to /review and /confirmation
 class ReportDraftController extends Notifier<ReportDraftState> {
+  int _imageGeneration = 0;
+
   @override
   ReportDraftState build() => const ReportDraftState();
 
-  // ─── Public API (called by screens) ──────────────────────────────────
+  ReportRepository get _repository => ref.read(reportRepositoryProvider);
 
-  /// Picks a photo from camera or gallery, resets transient draft state,
-  /// keeps prior notes/location, then starts analysis + location in parallel.
-  /// Navigates to /review as soon as the image is chosen (architecture §5.3).
-  Future<void> pickPhoto({ImageSource? source}) async {
-    final src = source ?? ImageSource.camera;
-    final picker = ref.read(imageSourceServiceProvider);
-
+  Future<bool> pickPhoto(PhotoSource source) async {
+    final File? image;
     try {
-      final file = await picker.pickImage(source: src);
-      if (file == null) return; // user cancelled — leave draft untouched
-
-      // Reset analysis + submission but preserve notes and last location.
-      state = state.copyWith(
-        image: file,
-        analysis: const AsyncValue<AnalysisResult>.loading(),
-        clearSubmission: true,
-        clearPickerError: true,
-      );
-
-      // Navigate immediately so the review screen can show loading state.
-      _goToReview();
-
-      // Kick off analysis + location in parallel (do not await serially).
-      unawaited(_analyze(file));
-      unawaited(_lookupLocation());
-    } catch (e) {
-      state = state.copyWith(pickerError: e);
+      image = await ref.read(imageSourceServiceProvider).pick(source);
+    } on Exception {
+      state = state.copyWith(pickerFailed: true);
+      return false;
     }
+    if (image == null) return false;
+
+    _imageGeneration++;
+    state = ReportDraftState(image: image, notes: state.notes);
+    unawaited(analyze());
+    unawaited(refreshLocation());
+    return true;
   }
 
-  /// Re-runs analysis on the current image (State D "Try again").
-  Future<void> retryAnalysis() async {
+  Future<void> analyze() async {
     final image = state.image;
     if (image == null) return;
+
+    final generation = _imageGeneration;
     state = state.copyWith(
-      analysis: const AsyncValue<AnalysisResult>.loading(),
+      analysisPhase: AnalysisPhase.loading,
+      analysis: null,
+      analysisError: null,
     );
-    await _analyze(image);
-  }
-
-  /// Re-runs location lookup (State E "Retry").
-  Future<void> retryLocation() async {
-    state = state.copyWith(location: const LocationPending());
-    await _lookupLocation();
-  }
-
-  /// Opens system app settings for the location permission (State E).
-  Future<void> openLocationSettings() async {
-    await ref.read(locationServiceProvider).openAppSettings();
-  }
-
-  /// Persists the optional note in draft state (called on every keystroke).
-  void setNotes(String? notes) {
-    state = state.copyWith(notes: notes);
-  }
-
-  /// Submits the report. Handles one-shot expired-analysis recovery (§5.7).
-  /// On success, the router's /confirmation guard sees submission.hasValue.
-  Future<void> submit() async {
-    final image = state.image;
-    final location = state.location;
-    if (image == null || location is! LocationFound) return;
-    if (state.analysis.valueOrNull == null) return;
-
-    final analysis = state.analysis.valueOrNull!;
-    final trimmedNotes = _trimOrNull(state.notes);
-
-    state = state.copyWith(
-      submission: const AsyncValue<SubmittedReport>.loading(),
-    );
-
-    final repo = ref.read(reportRepositoryProvider);
 
     try {
-      final result = await repo.submit(
-        ReportSubmission(
-          analysisId: analysis.analysisId,
-          latitude: location.coordinates.latitude,
-          longitude: location.coordinates.longitude,
-          notes: trimmedNotes,
-        ),
+      final result = await _repository.analyze(image);
+      if (generation != _imageGeneration) return;
+      state = state.copyWith(
+        analysisPhase: AnalysisPhase.success,
+        analysis: result,
       );
-      state = state.copyWith(submission: AsyncValue.data(result));
-      // Router redirect to /confirmation fires because submission.hasValue.
-    } on AnalysisExpiredException {
-      // One-shot recovery: re-analyze the same image, then retry submission.
-      await _reanalyzeAndRetrySubmit(image, trimmedNotes);
-    } catch (e, st) {
-      state = state.copyWith(submission: AsyncValue.error(e, st));
+    } on AppException catch (error) {
+      if (generation != _imageGeneration) return;
+      state = state.copyWith(
+        analysisPhase: AnalysisPhase.failure,
+        analysisError: error,
+      );
     }
   }
 
-  /// Clears the draft after "Report another problem".
-  void reset() {
-    state = const ReportDraftState();
-  }
-
-  // ─── Internals ───────────────────────────────────────────────────────
-
-  Future<void> _analyze(File file) async {
-    final repo = ref.read(reportRepositoryProvider);
-    try {
-      final result = await repo.analyze(file);
-      if (state.image != file) return; // user re-picked; discard stale result
-      state = state.copyWith(analysis: AsyncValue.data(result));
-    } catch (e, st) {
-      if (state.image != file) return;
-      state = state.copyWith(analysis: AsyncValue.error(e, st));
-    }
-  }
-
-  Future<void> _lookupLocation() async {
-    final service = ref.read(locationServiceProvider);
-    final result = await service.getCurrentLocation();
+  Future<void> refreshLocation() async {
+    final generation = _imageGeneration;
+    state = state.copyWith(location: const LocationResult.checking());
+    final result = await ref.read(locationServiceProvider).getCurrentLocation();
+    if (generation != _imageGeneration) return;
     state = state.copyWith(location: result);
   }
 
-  Future<void> _reanalyzeAndRetrySubmit(
-    File image,
-    String? notes,
-  ) async {
-    final repo = ref.read(reportRepositoryProvider);
+  Future<void> openLocationSettings() {
+    return ref.read(locationServiceProvider).openSettings(state.location.status);
+  }
+
+  void updateNotes(String value) {
+    state = state.copyWith(notes: value);
+  }
+
+  Future<void> submit() async {
+    if (!state.canSubmit) return;
+
+    state = state.copyWith(isSubmitting: true, submitError: null);
     try {
-      // Re-analyze the same image to obtain a fresh analysis_id.
-      final freshAnalysis = await repo.analyze(image);
-      if (state.image != image) return;
-
-      state = state.copyWith(analysis: AsyncValue.data(freshAnalysis));
-
-      final location = state.location;
-      if (location is! LocationFound) {
-        state = state.copyWith(
-          submission: AsyncValue.error(
-            AppException('Location lost during recovery.'),
-            StackTrace.current,
-          ),
-        );
-        return;
-      }
-
-      final result = await repo.submit(
-        ReportSubmission(
-          analysisId: freshAnalysis.analysisId,
-          latitude: location.coordinates.latitude,
-          longitude: location.coordinates.longitude,
-          notes: notes,
-        ),
-      );
-      state = state.copyWith(submission: AsyncValue.data(result));
-    } catch (e, st) {
-      // Second expiry is surfaced as an error; do not loop.
-      state = state.copyWith(submission: AsyncValue.error(e, st));
+      final report = await _submitRecoveringFromExpiry();
+      state = state.copyWith(isSubmitting: false, submitted: report);
+    } on AppException catch (error) {
+      state = state.copyWith(isSubmitting: false, submitError: error);
     }
   }
 
-  void _goToReview() {
-    final ctx = ref.read(routerProvider).routerDelegate.navigatorKey
-        .currentContext;
-    if (ctx != null && ctx.mounted) {
-      ctx.push(AppRoutes.review);
+  void reset() {
+    _imageGeneration++;
+    state = const ReportDraftState();
+  }
+
+  Future<SubmittedReport> _submitRecoveringFromExpiry() async {
+    try {
+      return await _repository.submit(_buildSubmission(state.analysis!));
+    } on AppException catch (error) {
+      if (error.kind != AppErrorKind.analysisExpired) rethrow;
+      final freshAnalysis = await _repository.analyze(state.image!);
+      state = state.copyWith(analysis: freshAnalysis);
+      return _repository.submit(_buildSubmission(freshAnalysis));
     }
   }
 
-  String? _trimOrNull(String? s) {
-    if (s == null) return null;
-    final t = s.trim();
-    return t.isEmpty ? null : t;
+  ReportSubmission _buildSubmission(AnalysisResult analysis) {
+    final trimmedNotes = state.notes.trim();
+    return ReportSubmission(
+      analysisId: analysis.analysisId,
+      coordinates: state.location.coordinates!,
+      description: trimmedNotes.isEmpty ? null : trimmedNotes,
+    );
   }
 }
 
@@ -251,6 +194,3 @@ final reportDraftProvider =
     NotifierProvider<ReportDraftController, ReportDraftState>(
   ReportDraftController.new,
 );
-
-// Small local helper so we don't import package:async just for this.
-void unawaited(Future<void> future) {}

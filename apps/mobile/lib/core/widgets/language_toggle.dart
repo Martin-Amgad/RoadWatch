@@ -1,50 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../providers.dart';
 import '../theme/app_tokens.dart';
 
-/// Trailing header control that shows the *other* language's name.
-/// RTL-safe: layout will mirror automatically via Directionality.
-///
-/// TODO(l10n): wire to your localeProvider when you add localization.
-class LanguageToggle extends StatelessWidget {
-  const LanguageToggle({super.key, this.otherLanguageLabel = 'العربية'});
-
-  final String otherLanguageLabel;
+class LanguageToggle extends ConsumerWidget {
+  const LanguageToggle({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Switch language to $otherLanguageLabel',
-      child: Material(
-        color: AppColors.surfaceContainerHigh,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: () {
-            // TODO(l10n): toggle locale via a provider.
-          },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.language,
-                      size: 18, color: AppColors.secondary),
-                  const SizedBox(width: 6),
-                  Text(otherLanguageLabel,
-                      style: AppTextStyles.labelLg
-                          .copyWith(fontWeight: FontWeight.w700)),
-                ],
-              ),
-            ),
-          ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(stringsProvider);
+
+    return TextButton.icon(
+      onPressed: () => ref.read(languageProvider.notifier).toggle(),
+      style: TextButton.styleFrom(
+        minimumSize: const Size(
+          AppSizes.minTouchTarget,
+          AppSizes.minTouchTarget,
         ),
+        foregroundColor: AppColors.secondary,
+        backgroundColor: AppColors.surfaceHigh,
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       ),
+      icon: const Icon(Icons.language, size: 18),
+      label: Text(strings.languageToggleLabel, style: AppTextStyles.labelLg),
     );
   }
 }

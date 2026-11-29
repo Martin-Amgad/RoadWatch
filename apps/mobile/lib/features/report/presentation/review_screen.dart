@@ -1,103 +1,77 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../core/services/location_service.dart'
-    show
-        LocationFound,
-        LocationResult;
+import '../../../app/router.dart';
+import '../../../core/errors/error_messages.dart';
+import '../../../core/services/image_source_service.dart';
+import '../../../core/strings/fixed_strings.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/ai_result_card.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/inline_error_banner.dart';
 import '../../../core/widgets/location_row.dart';
 import '../../../core/widgets/photo_preview.dart';
-import '../../../core/widgets/severity_chip.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/sticky_action_bar.dart';
 import '../../../providers.dart';
-import '../domain/report_models.dart' show AnalysisResult, Severity;
 import 'report_draft_controller.dart';
 
-/// Review screen — one widget, six visual states driven by
-/// [ReportDraftState]. Global block authority: no footer bar,
-/// one full-width primary button at the bottom.
 class ReviewScreen extends ConsumerStatefulWidget {
   const ReviewScreen({super.key});
-
-  static const path = '/review';
 
   @override
   ConsumerState<ReviewScreen> createState() => _ReviewScreenState();
 }
 
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
-  late final TextEditingController _noteCtrl;
+  late final TextEditingController _notesController;
 
   @override
   void initState() {
     super.initState();
-    final notes = ref.read(reportDraftProvider).notes ?? '';
-    _noteCtrl = TextEditingController(text: notes);
+    _notesController = TextEditingController(
+      text: ref.read(reportDraftProvider).notes,
+    );
   }
 
   @override
   void dispose() {
-    _noteCtrl.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
-  // ─── Actions ───────────────────────────────────────────────────────────
-
-  void _onRetake() {
-    ref.read(reportDraftProvider.notifier).pickPhoto();
+  Future<void> _submit() async {
+    final controller = ref.read(reportDraftProvider.notifier);
+    await controller.submit();
+    if (!mounted) return;
+    if (ref.read(reportDraftProvider).submitted != null) {
+      context.go(AppRoutes.confirmation);
+    }
   }
 
-  void _onRetryAnalysis() {
-    ref.read(reportDraftProvider.notifier).retryAnalysis();
+  String? _resolveHelperText(ReportDraftState draft, AppStrings strings) {
+    if (draft.isAnalyzing) return strings.waitingForAnalysis;
+    if (draft.analysisPhase == AnalysisPhase.failure) {
+      return strings.fixIssueAbove;
+    }
+    if (draft.location.isChecking) return strings.locationChecking;
+    if (!draft.location.isFound) return strings.locationRequiredShort;
+    if (draft.analysis?.hasDetections == false) {
+      return strings.noDetectionHelper;
+    }
+    return null;
   }
-
-  void _onChooseAnother() {
-    ref.read(reportDraftProvider.notifier).pickPhoto();
-  }
-
-  void _onRetryLocation() {
-    ref.read(reportDraftProvider.notifier).retryLocation();
-  }
-
-  void _onOpenSettings() {
-    ref.read(reportDraftProvider.notifier).openLocationSettings();
-  }
-
-  void _onSubmit() {
-    final notes = _noteCtrl.text.trim();
-    ref
-        .read(reportDraftProvider.notifier)
-        .setNotes(notes.isEmpty ? null : notes);
-    ref.read(reportDraftProvider.notifier).submit();
-  }
-
-  // ─── Build ─────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     final draft = ref.watch(reportDraftProvider);
-
-    final analysis = draft.analysis;
-    final locationOk = draft.location is LocationFound;
-    final locationError = !locationOk &&
-        draft.location is! LocationFound;
-    final submission = draft.submission;
-    final submissionLoading = submission?.isLoading ?? false;
-    final submissionError = submission?.hasError ?? false;
-
-    final state = _deriveState(
-      analysisLoading: analysis.isLoading,
-      analysisError: analysis.hasError,
-      analysisValue: analysis.valueOrNull,
-      locationOk: locationOk,
-      locationError: locationError,
-      submissionLoading: submissionLoading,
-      submissionError: submissionError,
-    );
+    final strings = ref.watch(stringsProvider);
+    final controller = ref.read(reportDraftProvider.notifier);
+    final image = draft.image;
+    final submitError = draft.submitError;
+    final hasNoDetections = draft.analysis?.hasDetections == false;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Review report')),
@@ -171,176 +145,45 @@ class _AnalysisSection extends StatelessWidget {
           padding: EdgeInsets.all(16),
           child: Row(
             children: [
-              const Icon(Icons.edit_note,
-                  size: 18, color: AppColors.secondary),
-              const SizedBox(width: 6),
-              Expanded(
-                child:
-                    Text('Add a note (optional)', style: AppTextStyles.labelLg),
+              const Icon(
+                Icons.edit_note,
+                size: 18,
+                color: AppColors.secondary,
               ),
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _noteCtrl,
-                builder: (_, value, __) => Text(
-                  '${value.text.length}/500',
-                  style: AppTextStyles.labelSm
-                      .copyWith(color: AppColors.onSurfaceVariant),
-                ),
-              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(strings.noteLabel, style: AppTextStyles.labelLg),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
           TextField(
-            controller: _noteCtrl,
-            maxLength: 500,
-            maxLines: 3,
-            minLines: 1,
+            controller: controller,
+            onChanged: onChanged,
+            maxLength: kMaxDescriptionLength,
+            minLines: 2,
+            maxLines: 4,
+            style: AppTextStyles.bodyMd,
             decoration: InputDecoration(
-              counterText: '',
-              hintText: 'Add context (optional)',
-              hintStyle: AppTextStyles.bodyMd
-                  .copyWith(color: AppColors.outlineVariant),
+              hintText: strings.noteHint,
+              hintStyle: AppTextStyles.bodyMd.copyWith(
+                color: AppColors.outline,
+              ),
+              counterStyle: AppTextStyles.dataMono,
               filled: true,
-              fillColor: AppColors.surfaceContainerLow,
+              fillColor: AppColors.surfaceLow,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadii.md),
+                borderRadius: BorderRadius.circular(AppRadius.small),
                 borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppRadii.md),
-                borderSide:
-                    const BorderSide(color: AppColors.secondary, width: 1.5),
+                borderRadius: BorderRadius.circular(AppRadius.small),
+                borderSide: const BorderSide(
+                  color: AppColors.secondary,
+                  width: 2,
+                ),
               ),
-              contentPadding: const EdgeInsets.all(12),
             ),
-            style: AppTextStyles.bodyMd,
-            onChanged: (value) {
-              ref.read(reportDraftProvider.notifier).setNotes(
-                    value.trim().isEmpty ? null : value,
-                  );
-            },
           ),
         ],
-      ),
-    );
-  }
-
-  // ─── Action bar switch ─────────────────────────────────────────────────
-
-  Widget _buildActionBar(_ReviewState state) {
-    switch (state) {
-      case _ReviewState.analyzing:
-      case _ReviewState.analysisError:
-        return const StickyActionBar(
-          label: 'Submit report',
-          onPressed: null,
-          helper: 'Waiting for the analysis',
-        );
-
-      case _ReviewState.detected:
-        return StickyActionBar(
-          label: 'Submit report',
-          onPressed: _onSubmit,
-          icon: Icons.send_outlined,
-        );
-
-      case _ReviewState.noDetection:
-        return StickyActionBar(
-          label: 'Submit anyway',
-          onPressed: _onSubmit,
-          icon: Icons.send_outlined,
-        );
-
-      case _ReviewState.locationBlocked:
-        return const StickyActionBar(
-          label: 'Submit report',
-          onPressed: null,
-          helper: 'Location required',
-        );
-
-      case _ReviewState.submitting:
-        return const StickyActionBar(
-          label: 'Submitting report…',
-          onPressed: null,
-          isLoading: true,
-        );
-
-      case _ReviewState.submissionFailed:
-        return StickyActionBar(
-          label: 'Submit report',
-          onPressed: _onSubmit,
-          icon: Icons.send_outlined,
-        );
-    }
-  }
-
-  // ─── State derivation ──────────────────────────────────────────────────
-
-  _ReviewState _deriveState({
-    required bool analysisLoading,
-    required bool analysisError,
-    required AnalysisResult? analysisValue,
-    required bool locationOk,
-    required bool locationError,
-    required bool submissionLoading,
-    required bool submissionError,
-  }) {
-    if (submissionLoading) return _ReviewState.submitting;
-    if (submissionError) return _ReviewState.submissionFailed;
-    if (analysisLoading) return _ReviewState.analyzing;
-    if (analysisError) return _ReviewState.analysisError;
-    if (locationError || !locationOk) return _ReviewState.locationBlocked;
-    return (analysisValue?.hasDetections ?? false)
-        ? _ReviewState.detected
-        : _ReviewState.noDetection;
-  }
-}
-
-enum _ReviewState {
-  analyzing,
-  detected,
-  noDetection,
-  analysisError,
-  locationBlocked,
-  submitting,
-  submissionFailed,
-}
-
-// ─── Header title + photo placeholder ───────────────────────────────────
-
-class _ReviewTitle extends StatelessWidget {
-  const _ReviewTitle();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Text(
-        'Review report',
-        style: AppTextStyles.headlineSm.copyWith(
-          color: AppColors.onSurface,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-class _PhotoPlaceholder extends StatelessWidget {
-  const _PhotoPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 16 / 10,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(AppRadii.xl),
-        ),
-        child: const Center(
-          child: Icon(Icons.image_outlined,
-              size: 32, color: AppColors.onSurfaceVariant),
-        ),
       ),
     );
   }

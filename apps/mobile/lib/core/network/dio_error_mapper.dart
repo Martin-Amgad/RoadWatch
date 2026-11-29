@@ -1,65 +1,59 @@
-import 'package:dio/dio.dart';
-import 'package:roadwatch_mobile/core/errors/app_exception.dart';
+import 'dart:io';
 
-AppException mapDioException(DioException e) {
-  // Avoid mapping an exception that's already mapped.
-  if (e.error is AppException) {
-    return e.error as AppException;
+import 'package:dio/dio.dart';
+
+import '../errors/app_exception.dart';
+
+const int _httpPayloadTooLarge = 413;
+const int _httpUnsupportedMediaType = 415;
+
+AppException mapDioException(DioException exception) {
+  switch (exception.type) {
+    case DioExceptionType.connectionTimeout:
+    case DioExceptionType.sendTimeout:
+    case DioExceptionType.receiveTimeout:
+      return const AppException(AppErrorKind.timeout);
+    case DioExceptionType.connectionError:
+      return const AppException(AppErrorKind.noConnection);
+    case DioExceptionType.badResponse:
+      return _mapErrorResponse(exception.response);
+    case DioExceptionType.cancel:
+    case DioExceptionType.badCertificate:
+    case DioExceptionType.unknown:
+      return exception.error is SocketException
+          ? const AppException(AppErrorKind.noConnection)
+          : const AppException(AppErrorKind.server);
+  }
+}
+
+AppException _mapErrorResponse(Response<dynamic>? response) {
+  switch (_readErrorCode(response?.data)) {
+    case 'invalid_image_type':
+    case 'unreadable_image':
+      return const AppException(AppErrorKind.invalidImage);
+    case 'image_too_large':
+      return const AppException(AppErrorKind.imageTooLarge);
+    case 'invalid_coordinates':
+      return const AppException(AppErrorKind.invalidCoordinates);
+    case 'description_too_long':
+      return const AppException(AppErrorKind.descriptionTooLong);
+    case 'analysis_not_found':
+    case 'analysis_expired':
+      return const AppException(AppErrorKind.analysisExpired);
   }
 
-  return switch (e.type) {
-    DioExceptionType.connectionTimeout ||
-    DioExceptionType.sendTimeout ||
-    DioExceptionType.receiveTimeout => RequestTimeoutException(),
-
-    DioExceptionType.connectionError => NoConnectionException(),
-
-    DioExceptionType.badResponse => _mapBadResponse(e),
-
-    DioExceptionType.badCertificate => UnknownException(),
-
-    DioExceptionType.cancel => UnknownException(),
-
-    DioExceptionType.unknown => UnknownException(),
-
-    DioExceptionType.transformTimeout => UnknownException(),
+  return switch (response?.statusCode) {
+    _httpPayloadTooLarge => const AppException(AppErrorKind.imageTooLarge),
+    _httpUnsupportedMediaType =>
+      const AppException(AppErrorKind.invalidImage),
+    _ => const AppException(AppErrorKind.server),
   };
 }
 
-// Fallback for proxy-level rejections that have no JSON body
-// (e.g. a reverse proxy returning 413 before the API sees the upload).
-const _imageRejectedStatuses = {413, 415};
-
-AppException _mapBadResponse(DioException e) {
-  final statusCode = e.response?.statusCode;
-  final body = e.response?.data;
-
-  // Contract: { "error": { "code": "...", "message": "..." } }
-  final error = body is Map<String, dynamic> ? body['error'] : null;
-  final code = error is Map<String, dynamic> ? error['code'] as String? : null;
-  final serverMessage = error is Map<String, dynamic>
-      ? error['message'] as String?
-      : null;
-
-  switch (code) {
-    case 'invalid_image_type':
-    case 'image_too_large':
-    case 'unreadable_image':
-      return InvalidImageException(serverMessage: serverMessage);
-    case 'invalid_coordinates':
-      return const InvalidCoordinatesException();
-    case 'description_too_long':
-      return const DescriptionTooLongException();
-    case 'analysis_not_found': // unknown OR already used
-    case 'analysis_expired':
-      return const AnalysisExpiredException();
-    case 'invalid_request':
-    case 'internal_error':
-      return ServerException(statusCode: statusCode);
-  }
-
-  if (_imageRejectedStatuses.contains(statusCode)) {
-    return InvalidImageException(serverMessage: serverMessage);
-  }
-  return ServerException(statusCode: statusCode);
+String? _readErrorCode(Object? body) {
+  if (body is! Map<String, dynamic>) return null;
+  final error = body['error'];
+  if (error is! Map<String, dynamic>) return null;
+  final code = error['code'];
+  return code is String ? code : null;
 }

@@ -1,159 +1,170 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:flutter/material.dart';
-import '../theme/app_tokens.dart';
 
-/// Two variants: ready (green check + coords) or error (red + Retry / Open settings).
+import '../services/location_service.dart';
+import '../strings/fixed_strings.dart';
+import '../theme/app_tokens.dart';
+import 'app_card.dart';
+
 class LocationRow extends StatelessWidget {
-  const LocationRow._({
-    required this.variant,
-    this.coordinates,
-    this.onRetry,
-    this.onOpenSettings,
+  const LocationRow({
+    super.key,
+    required this.location,
+    required this.strings,
+    required this.onRetry,
+    required this.onOpenSettings,
   });
 
-  factory LocationRow.ready({
-    required String coordinates,
-  }) =>
-      LocationRow._(variant: _Variant.ready, coordinates: coordinates);
-
-  factory LocationRow.error({
-    required VoidCallback onRetry,
-    required VoidCallback onOpenSettings,
-  }) =>
-      LocationRow._(
-        variant: _Variant.error,
-        onRetry: onRetry,
-        onOpenSettings: onOpenSettings,
-      );
-
-  final _Variant variant;
-  final String? coordinates;
-  final VoidCallback? onRetry;
-  final VoidCallback? onOpenSettings;
+  final LocationResult location;
+  final AppStrings strings;
+  final VoidCallback onRetry;
+  final VoidCallback onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
-    final isError = variant == _Variant.error;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: isError ? AppColors.errorContainer.withValues(alpha: 0.5)
-                       : AppColors.surfaceLowest,
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(
-          color: isError ? AppColors.error.withValues(alpha: 0.3)
-                         : AppColors.outlineVariant,
-        ),
+    if (location.isChecking) return _buildChecking();
+    if (location.isFound) return _buildFound();
+    return _buildBlocked();
+  }
+
+  Widget _buildChecking() {
+    return AppCard(
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(strings.locationChecking, style: AppTextStyles.labelLg),
+          ),
+        ],
       ),
-      child: isError ? _buildError() : _buildReady(),
     );
   }
 
-  Widget _buildReady() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.secondaryContainer,
+  Widget _buildFound() {
+    final coordinates = location.coordinates!;
+    return AppCard(
+      child: Row(
+        children: [
+          const _LeadingIcon(
+            icon: Icons.check_circle,
+            background: AppColors.secondaryContainer,
+            foreground: AppColors.onSecondaryContainer,
           ),
-          child: const Icon(Icons.check_circle,
-              size: 20, color: AppColors.onSecondaryContainer),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Column(
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(strings.locationReady, style: AppTextStyles.labelLg),
+                Text(
+                  coordinates.display,
+                  textDirection: TextDirection.ltr,
+                  style: AppTextStyles.dataMono,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBlocked() {
+    return AppCard(
+      color: AppColors.errorContainer.withValues(alpha: 0.4),
+      borderColor: AppColors.error,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Location ready',
-                  style: AppTextStyles.labelLg
-                      .copyWith(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 2),
-              Text(
-                coordinates ?? '',
-                style: AppTextStyles.labelSm.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                  letterSpacing: 0,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              const _LeadingIcon(
+                icon: Icons.location_off,
+                background: AppColors.errorContainer,
+                foreground: AppColors.error,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Text(
+                    strings.locationRequired,
+                    style: AppTextStyles.labelLg,
+                  ),
                 ),
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildError() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.errorContainer,
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            children: [
+              _ActionTextButton(
+                label: strings.retry,
+                icon: Icons.refresh,
+                onPressed: onRetry,
               ),
-              child: const Icon(Icons.location_off_outlined,
-                  size: 20, color: AppColors.error),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('PERMISSION REQUIRED',
-                      style: AppTextStyles.labelSm.copyWith(
-                        color: AppColors.error,
-                        letterSpacing: 0.8,
-                        fontWeight: FontWeight.w700,
-                      )),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Location is required to submit a report.',
-                    style: AppTextStyles.bodyMd
-                        .copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ],
+              _ActionTextButton(
+                label: strings.openSettings,
+                icon: Icons.settings,
+                onPressed: onOpenSettings,
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: [
-            TextButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Retry'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.error,
-                minimumSize: const Size(0, 44),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            TextButton.icon(
-              onPressed: onOpenSettings,
-              icon: const Icon(Icons.settings_outlined, size: 18),
-              label: const Text('Open settings'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.onSurface,
-                minimumSize: const Size(0, 44),
-              ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
-enum _Variant { ready, error }
+class _LeadingIcon extends StatelessWidget {
+  const _LeadingIcon({
+    required this.icon,
+    required this.background,
+    required this.foreground,
+  });
+
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+      child: Icon(icon, size: 22, color: foreground),
+    );
+  }
+}
+
+class _ActionTextButton extends StatelessWidget {
+  const _ActionTextButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(0, AppSizes.minTouchTarget),
+        foregroundColor: AppColors.error,
+      ),
+      icon: Icon(icon, size: 18),
+      label: Text(label, style: AppTextStyles.labelLg),
+    );
+  }
+}

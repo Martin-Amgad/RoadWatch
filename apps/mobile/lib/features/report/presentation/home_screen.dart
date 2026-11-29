@@ -1,19 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart' show ImageSource;
+import 'package:go_router/go_router.dart';
 
+import '../../../app/config.dart';
+import '../../../app/router.dart';
+import '../../../core/services/image_source_service.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_header.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../providers.dart';
 import 'report_draft_controller.dart';
 
-/// Landing screen: authority name + language toggle in the header,
-/// big centered "Report a road problem" headline, two photo CTAs.
-///
-/// Both CTAs delegate to ReportDraftController.pickPhoto(), which
-/// handles image_picker, draft initialization, and analysis kick-off.
-/// Navigation to /review is driven by the controller (architecture §5.3).
-class HomeScreen extends ConsumerStatefulWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   static const path = '/';
@@ -40,13 +38,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(stringsProvider);
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppHeader(leading: const _AuthorityLockup()),
       body: SafeArea(
-        top: false,
-        child: Stack(
+        child: Column(
           children: [
             Positioned(
               top: -96,
@@ -83,95 +82,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         style: AppTextStyles.headlineLgMobile.copyWith(
                           color: AppColors.onSurface,
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'No account needed.',
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.bodyMd.copyWith(
-                          color: AppColors.onSurfaceVariant,
-                          fontWeight: FontWeight.w500,
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          strings.homeSubline,
+                          style: AppTextStyles.bodyMd.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.xl),
-                      _PrimaryCta(
-                        label: 'Take photo',
-                        icon: Icons.photo_camera_outlined,
-                        isLoading: _picking,
-                        onPressed: _picking
-                            ? null
-                            : () => _pick(ImageSource.camera),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      SecondaryButton(
-                        label: 'Choose from gallery',
-                        icon: Icons.photo_library_outlined,
-                        isLoading: false,
-                        onPressed: _picking
-                            ? null
-                            : () => _pick(ImageSource.gallery),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      const _TrustLine(),
-                    ],
+                        const SizedBox(height: AppSpacing.xl),
+                        PrimaryButton(
+                          label: strings.takePhoto,
+                          icon: Icons.photo_camera,
+                          onPressed: () =>
+                              _pickPhoto(context, ref, PhotoSource.camera),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        SecondaryButton(
+                          label: strings.chooseFromGallery,
+                          icon: Icons.photo_library,
+                          onPressed: () =>
+                              _pickPhoto(context, ref, PhotoSource.gallery),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// ───────────────────────── Private sub-widgets ─────────────────────────
-
-class _AuthorityLockup extends StatelessWidget {
-  const _AuthorityLockup();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'ROADWATCH',
-              style: AppTextStyles.labelSm.copyWith(
-                color: AppColors.secondary,
-                letterSpacing: 1.4,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(
-              'Municipal Services',
-              style: AppTextStyles.headlineSm.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Blob extends StatelessWidget {
-  const _Blob({required this.size, required this.color});
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
       ),
     );
   }

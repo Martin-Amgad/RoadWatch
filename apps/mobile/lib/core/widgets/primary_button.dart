@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_tokens.dart';
 
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
     required this.label,
-    this.onPressed,
+    required this.onPressed,
     this.icon,
     this.isLoading = false,
   });
@@ -17,47 +18,38 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disabled = onPressed == null || isLoading;
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: ElevatedButton(
-        onPressed: disabled ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryContainer,
-          foregroundColor: AppColors.onPrimary,
-          disabledBackgroundColor:
-              AppColors.primaryContainer.withValues(alpha: 0.4),
-          disabledForegroundColor:
-              AppColors.onPrimary.withValues(alpha: 0.7),
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.lg),
-          ),
+    return FilledButton(
+      onPressed: isLoading ? null : onPressed,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.onPrimary,
+        disabledBackgroundColor:
+            isLoading ? AppColors.primary : AppColors.surfaceHigh,
+        disabledForegroundColor:
+            isLoading ? AppColors.onPrimary : AppColors.outline,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
         ),
-        child: isLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: AppColors.onPrimary,
-                ),
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(label,
-                      style: AppTextStyles.headlineSm.copyWith(
-                        color: AppColors.onPrimary,
-                        fontWeight: FontWeight.w600,
-                      )),
-                  if (icon != null) ...[
-                    const SizedBox(width: AppSpacing.sm),
-                    Icon(icon, size: 20, color: AppColors.onPrimary),
-                  ],
-                ],
+        textStyle: AppTextStyles.labelLg,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isLoading)
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: AppColors.tertiaryFixed,
               ),
+            )
+          else if (icon != null)
+            Icon(icon, size: 22),
+          if (isLoading || icon != null) const SizedBox(width: AppSpacing.sm),
+          Flexible(child: Text(label, textAlign: TextAlign.center)),
+        ],
       ),
     );
   }

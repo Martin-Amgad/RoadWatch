@@ -2,113 +2,109 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/router.dart';
+import '../../../core/strings/fixed_strings.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/ai_disclaimer.dart';
+import '../../../core/widgets/ai_disclaimer_banner.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/copyable_id_chip.dart';
+import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/severity_chip.dart';
+import '../../../core/widgets/sticky_action_bar.dart';
 import '../../../providers.dart';
-import '../domain/report_models.dart' show Severity;
 import 'report_draft_controller.dart';
 
-/// Final screen after a successful submission.
-///
-/// Global block authority:
-///  - Header: language toggle only (trailing). No back arrow, no title.
-///  - Center: success icon, title, report ID chip, category, severity, disclaimer.
-///  - Bottom: one full-width primary "Report another problem" button.
 class ConfirmationScreen extends ConsumerWidget {
   const ConfirmationScreen({super.key});
 
-  static const path = '/confirmation';
+  static const int _shortIdLength = 8;
 
-  void _onReportAnother(BuildContext context, WidgetRef ref) {
-    // Navigate first so the router guard doesn't block the departure,
-    // then clear the draft.
-    context.go('/');
+  void _reportAnother(BuildContext context, WidgetRef ref) {
     ref.read(reportDraftProvider.notifier).reset();
+    context.go(AppRoutes.home);
   }
+
+  String _shortId(String reportId) => reportId.length > _shortIdLength
+      ? reportId.substring(0, _shortIdLength)
+      : reportId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final draft = ref.watch(reportDraftProvider);
+    final report = ref.watch(reportDraftProvider).submitted;
+    final strings = ref.watch(stringsProvider);
 
-    final submission = draft.submission?.valueOrNull;
-    final reportId = submission?.reportId ?? '—';
-    final severity =
-        submission?.severity ?? draft.analysis.valueOrNull?.severity;
-    final analysisValue = draft.analysis.valueOrNull;
-    final category = (analysisValue?.detections.isNotEmpty ?? false)
-        ? analysisValue!.detections.first.category
-        : '—';
+    if (report == null) return const Scaffold();
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: const AppHeader(
-        leading: SizedBox(width: 0),
-      ),
       body: SafeArea(
-        top: false,
         child: Column(
           children: [
+            const AppHeader(),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                  AppSpacing.lg,
-                ),
-                child: Column(
-                  children: [
-                    const _SuccessEmblem(),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'Report submitted',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.headlineLgMobile
-                          .copyWith(color: AppColors.onSurface),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppSizes.contentMaxWidth,
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Thank you for helping keep municipal roads safe '
-                      'for our entire community.',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.bodyMd
-                          .copyWith(color: AppColors.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _ReportSummaryCard(
-                      reportId: reportId,
-                      category: category,
-                      severity: _mapSeverity(severity),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton.icon(
-                  onPressed: () => _onReportAnother(context, ref),
-                  icon: const Icon(Icons.add_circle_outline, size: 20),
-                  label: const Text('Report another problem'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryContainer,
-                    foregroundColor: AppColors.onPrimary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.lg),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: AppSpacing.md),
+                        const _SuccessIcon(),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          strings.reportSubmitted,
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.headlineLg,
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        CopyableIdChip(
+                          label: strings.reportId,
+                          displayText: _shortId(report.reportId),
+                          copyValue: report.reportId,
+                          copyLabel: strings.copy,
+                          copiedLabel: strings.copied,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: _InfoTile(
+                                label: strings.category,
+                                child: Text(
+                                  strings.categoryName(report.damageCategory),
+                                  style: AppTextStyles.labelLg,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: _InfoTile(
+                                label: strings.severity,
+                                child: SeverityChip(
+                                  severity: report.severity,
+                                  strings: strings,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        AiDisclaimerBanner(text: strings.aiDisclaimer),
+                      ],
                     ),
                   ),
                 ),
+              ),
+            ),
+            StickyActionBar(
+              child: PrimaryButton(
+                label: strings.reportAnother,
+                icon: Icons.add_circle_outline,
+                onPressed: () => _reportAnother(context, ref),
               ),
             ),
           ],
@@ -116,141 +112,54 @@ class ConfirmationScreen extends ConsumerWidget {
       ),
     );
   }
-
-  SeverityLevel _mapSeverity(Severity? severity) {
-    switch (severity) {
-      case Severity.high:
-        return SeverityLevel.high;
-      case Severity.medium:
-        return SeverityLevel.medium;
-      case Severity.low:
-        return SeverityLevel.low;
-      case Severity.none:
-      case null:
-        return SeverityLevel.none;
-    }
-  }
 }
 
-// ───────────────────────── Private sub-widgets ─────────────────────────
-
-class _SuccessEmblem extends StatelessWidget {
-  const _SuccessEmblem();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 80,
-      height: 80,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFFB1F0CE).withValues(alpha: 0.4),
-            ),
-          ),
-          Container(
-            width: 64,
-            height: 64,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.primaryContainer,
-            ),
-            child: const Icon(Icons.check_circle,
-                size: 36, color: AppColors.onPrimary),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReportSummaryCard extends StatelessWidget {
-  const _ReportSummaryCard({
-    required this.reportId,
-    required this.category,
-    required this.severity,
-  });
-
-  final String reportId;
-  final String category;
-  final SeverityLevel severity;
+class _SuccessIcon extends StatelessWidget {
+  const _SuccessIcon();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      width: 80,
+      height: 80,
       decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.outlineVariant),
+        color: AppColors.secondaryContainer.withValues(alpha: 0.6),
+        shape: BoxShape.circle,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CopyableIdChip(reportId: reportId),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: _MetaBlock(
-                  label: 'CATEGORY',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.warning_amber_outlined,
-                          size: 18, color: AppColors.secondary),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(category,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.labelLg),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: _MetaBlock(
-                  label: 'SEVERITY',
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: SeverityChip(level: severity),
-                  ),
-                ),
-              ),
-            ],
+      child: Center(
+        child: Container(
+          width: 64,
+          height: 64,
+          decoration: const BoxDecoration(
+            color: AppColors.primaryContainer,
+            shape: BoxShape.circle,
           ),
-          const SizedBox(height: AppSpacing.md),
-          const AiDisclaimer(),
-        ],
+          child: const Icon(
+            Icons.check,
+            size: 36,
+            color: AppColors.onPrimary,
+          ),
+        ),
       ),
     );
   }
 }
 
-class _MetaBlock extends StatelessWidget {
-  const _MetaBlock({required this.label, required this.child});
+class _InfoTile extends StatelessWidget {
+  const _InfoTile({required this.label, required this.child});
 
   final String label;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(AppRadii.md),
-      ),
+    return AppCard(
+      color: AppColors.surfaceLowest,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: AppTextStyles.labelSm.copyWith(letterSpacing: 1.2)),
-          const SizedBox(height: 4),
+          Text(label, style: AppTextStyles.bodySm),
+          const SizedBox(height: AppSpacing.xs),
           child,
         ],
       ),
