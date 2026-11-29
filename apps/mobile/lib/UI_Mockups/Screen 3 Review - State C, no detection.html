@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+
+<html dir="ltr" lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+        name="viewport" />
+    <meta content="mobile_stack" name="shell-type" />
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script
+        id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "tertiary-fixed-dim": "#86d7ad", "on-secondary-container": "#316e52", "outline-variant": "#c1c8c2", "surface-container-low": "#f1f3ff", "surface-container-high": "#e3e8f9", "primary-fixed-dim": "#a5d0b9", "primary-fixed": "#c1ecd4", "primary": "#012d1d", "on-surface": "#161c27", "on-secondary": "#ffffff", "background": "#f9f9ff", "on-primary-container": "#86af99", "on-primary-fixed-variant": "#274e3d", "inverse-surface": "#2a303d", "primary-container": "#1b4332", "surface-variant": "#dde2f3", "error": "#ba1a1a", "on-tertiary-container": "#65b68e", "surface": "#f9f9ff", "on-surface-variant": "#414844", "surface-container-highest": "#dde2f3", "surface-bright": "#f9f9ff", "surface-dim": "#d4daea", "on-secondary-fixed-variant": "#0e5138", "error-container": "#ffdad6", "surface-tint": "#3f6653", "inverse-on-surface": "#ecf0ff", "secondary": "#2c694e", "on-error": "#ffffff", "on-secondary-fixed": "#002114", "on-background": "#161c27", "on-primary": "#ffffff", "tertiary-fixed": "#a1f4c8", "surface-container": "#e8eeff", "secondary-container": "#aeeecb", "on-tertiary-fixed": "#002113", "secondary-fixed": "#b1f0ce", "secondary-fixed-dim": "#95d4b3", "on-tertiary": "#ffffff", "tertiary": "#002d1b", "outline": "#717973", "inverse-primary": "#a5d0b9", "tertiary-container": "#00452d", "on-error-container": "#93000a", "surface-container-lowest": "#ffffff", "on-primary-fixed": "#002114", "on-tertiary-fixed-variant": "#005236" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter-sm": "1rem", "space-lg": "1.5rem", "space-xs": "0.25rem", "gutter": "1.5rem", "margin": "2rem", "space-xl": "2rem", "space-sm": "0.5rem", "margin-sm": "1rem", "space-md": "1rem" }, "fontFamily": { "headline-lg-mobile": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "data-mono": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "headline-xl-mobile": ["Plus Jakarta Sans"], "label-lg": ["Inter"], "headline-xl": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "label-sm": ["Inter"], "headline-sm": ["Plus Jakarta Sans"], "label-md": ["Inter"], "body-md": ["Inter"] }, "fontSize": { "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }], "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "data-mono": ["13px", { "lineHeight": "18px", "letterSpacing": "0", "fontWeight": "500" }], "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "headline-xl-mobile": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }], "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }], "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.005em", "fontWeight": "600" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }] } } } };</script>
+    <style>
+        @layer base {
+
+            html,
+            body {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                min-height: 100%;
+                background-color: #f9f9ff;
+            }
+
+            body {
+                overscroll-behavior-y: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .pb-safe {
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+            }
+
+            .pt-safe {
+                padding-top: env(safe-area-inset-top, 0px);
+            }
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+
+<body
+    class="bg-surface text-on-surface antialiased flex flex-col min-h-screen selection:bg-secondary-container selection:text-on-secondary-container">
+    <header
+        class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe">
+        <div class="h-14 px-margin-sm flex items-center justify-between gap-space-sm">
+            <div class="flex items-center gap-space-xs"><button aria-label="Go back"
+                    class="min-w-[48px] min-h-[48px] -ms-2 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container transition-colors active:scale-95"
+                    onclick="history.back()" type="button"><span
+                        class="material-symbols-outlined text-[24px] rtl:rotate-180">arrow_back</span></button>
+                <h1 class="font-headline-sm text-headline-sm text-on-surface truncate">Review Report</h1>
+            </div>
+            <div class="flex items-center gap-space-xs"><button aria-label="Toggle Arabic language"
+                    class="min-w-[48px] min-h-[48px] px-space-sm flex items-center justify-center rounded-full text-secondary hover:bg-surface-container font-label-md text-label-md transition-colors active:scale-95"
+                    type="button"><span dir="rtl" lang="ar">العربية</span></button>
+                <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0 shadow-sm">
+                    <span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div>
+            </div>
+        </div>
+    </header>
+    <main class="flex-1 flex flex-col relative w-full pt-14 pb-24 px-gutter-sm bg-surface">
+        <div class="flex flex-col w-full space-y-space-md">
+            <!-- 1. Photo Preview (16:10 Container) -->
+            <div
+                class="relative w-full aspect-[16/10] rounded-xl overflow-hidden shadow-sm bg-surface-container-high group">
+                <img alt="Close-up high-resolution realistic asphalt road damage, deep pothole on city asphalt street with fractured edges and gravel debris"
+                    class="w-full h-full object-cover"
+                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqWb5Rz_2akBt2C1xGMxhlYffYKNXXmPGIZDF_UxZj8LCFO_tZ0e6HwVNU2vv9wBCGbtGJt8PoVtZWSN2Wn1RaRdWjVyU3GLwrSE1uPgHsvwW4C83J1M98YxZ9C6QZ3d6_uBHATqfZ8B9umCkjxaKSH9FIYAevoKtyN7CAbMsAJBRV5jJ_pRSXELFz-ThOzx3y4u_uM6JrpFOCfol-g2HGz0iEH6k7PiMI8bZrEbjD" />
+                <div
+                    class="absolute inset-0 bg-gradient-to-t from-primary/60 via-transparent to-black/20 pointer-events-none">
+                </div>
+                <!-- Photo Meta Chip -->
+                <div
+                    class="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface/90 backdrop-blur-md text-on-surface shadow-sm">
+                    <span class="material-symbols-outlined text-[15px] text-secondary">photo_camera</span>
+                    <span class="font-label-sm text-label-sm">Photo 1 of 1</span>
+                </div>
+                <!-- Small Retake Button Overlay -->
+                <button aria-label="Retake photo"
+                    class="absolute bottom-3 right-3 min-h-[36px] px-3.5 rounded-full bg-surface/90 hover:bg-surface text-on-surface backdrop-blur-md shadow-md flex items-center gap-1.5 transition-all active:scale-95 text-secondary hover:text-primary"
+                    type="button">
+                    <span class="material-symbols-outlined text-[18px]">cached</span>
+                    <span class="font-label-md text-label-md font-semibold">Retake</span>
+                </button>
+            </div>
+            <!-- 2. AI Result Card (State C: No Detection) -->
+            <section class="w-full rounded-xl bg-surface-container-lowest p-space-md shadow-sm space-y-space-md">
+                <div class="flex items-start justify-between gap-space-sm">
+                    <div class="flex items-center gap-2">
+                        <div
+                            class="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant">
+                            <span class="material-symbols-outlined text-[18px]">radar</span>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Automated
+                                Scan</span>
+                            <span class="font-headline-sm text-headline-sm text-on-surface leading-tight">Vision
+                                Evaluation</span>
+                        </div>
+                    </div>
+                    <!-- Chip: Neutral slate styling labeled 'None' -->
+                    <span
+                        class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm font-semibold">
+                        None
+                    </span>
+                </div>
+                <!-- Message Callout -->
+                <div class="rounded-lg bg-surface-container p-3.5 flex items-start gap-3">
+                    <span class="material-symbols-outlined text-[20px] text-outline mt-0.5">info</span>
+                    <div class="flex-1 space-y-1">
+                        <p class="font-label-lg text-label-lg text-on-surface font-semibold">No supported road damage
+                            detected.</p>
+                        <p class="font-body-sm text-body-sm text-on-surface-variant">Our current machine vision model
+                            could not reliably verify a pothole or severe pavement distress in this shot.</p>
+                    </div>
+                </div>
+                <!-- Outlined Retake Button inside card (min 48dp touch target) -->
+                <button
+                    class="w-full min-h-[48px] px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg transition-colors flex items-center justify-center gap-2 active:scale-[0.99]"
+                    type="button">
+                    <span class="material-symbols-outlined text-[20px] text-secondary">photo_camera</span>
+                    <span>Retake with better lighting</span>
+                </button>
+                <!-- Verbatim AI Disclaimer line -->
+                <p class="font-body-sm text-body-sm text-outline flex items-center gap-1.5 pt-1">
+                    <span class="material-symbols-outlined text-[15px] flex-shrink-0 text-outline">verified_user</span>
+                    <span>Preliminary, image-based indicator. Not a professional engineering assessment.</span>
+                </p>
+            </section>
+            <!-- 3. Location Row -->
+            <section class="w-full rounded-xl bg-surface-container-lowest p-space-md shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container flex-shrink-0">
+                            <span class="material-symbols-outlined text-[22px]"
+                                style="font-variation-settings: 'FILL' 1;">my_location</span>
+                        </div>
+                        <div class="flex flex-col min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span
+                                    class="font-label-lg text-label-lg text-on-surface font-semibold truncate">Location
+                                    ready</span>
+                                <span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+                            </div>
+                            <p class="font-data-mono text-data-mono text-on-surface-variant truncate">30.04440, 31.23570
+                            </p>
+                        </div>
+                    </div>
+                    <button aria-label="View on map"
+                        class="min-h-[40px] px-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-secondary font-label-md text-label-md flex items-center gap-1 transition-colors"
+                        type="button">
+                        <span class="material-symbols-outlined text-[18px]">map</span>
+                        <span>Map</span>
+                    </button>
+                </div>
+            </section>
+            <!-- 4. Optional Note Field -->
+            <section class="w-full rounded-xl bg-surface-container-lowest p-space-md shadow-sm space-y-2">
+                <div class="flex items-center justify-between">
+                    <label class="font-label-md text-label-md text-on-surface font-semibold flex items-center gap-1.5"
+                        for="optional-note-input">
+                        <span class="material-symbols-outlined text-[17px] text-outline">stylus_note</span>
+                        <span>Additional Context</span>
+                    </label>
+                    <span class="font-data-mono text-body-sm text-outline" id="char-counter">0/500</span>
+                </div>
+                <div class="relative w-full">
+                    <input
+                        class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-surface-container text-on-surface placeholder:text-outline font-body-md text-body-md focus:outline-none focus:bg-surface-container-high transition-colors"
+                        id="optional-note-input" maxlength="500" placeholder="Add a note (optional)" type="text" />
+                </div>
+            </section>
+            <!-- 5. Sticky Bottom Action Bar Area -->
+            <div class="w-full pt-space-xs space-y-space-sm pb-2">
+                <!-- Helper Text above button -->
+                <p class="text-center font-body-sm text-body-sm text-on-surface-variant">
+                    You can still submit for manual review.
+                </p>
+                <!-- Full-width Primary Button (Submit anyway, 52dp height) -->
+                <button
+                    class="w-full h-[52px] px-space-md rounded-xl bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
+                    type="button">
+                    <span class="material-symbols-outlined text-[20px]">send</span>
+                    <span class="tracking-wide">Submit anyway</span>
+                </button>
+            </div>
+        </div>
+        <script>
+            (function () {
+                const input = document.getElementById('optional-note-input');
+                const counter = document.getElementById('char-counter');
+                if (input && counter) {
+                    input.addEventListener('input', (e) => {
+                        const length = e.target.value.length;
+                        counter.textContent = `${length}/500`;
+                    });
+                }
+            })();
+        </script>
+    </main>
+    <footer
+        class="fixed bottom-0 inset-x-0 z-40 bg-surface/90 backdrop-blur-xl shadow-[0_-4px_16px_rgba(0,0,0,0.04)] pb-safe">
+        <div class="h-20 px-margin-sm flex items-center justify-between gap-space-md max-w-[360px] mx-auto w-full">
+            <button
+                class="flex-1 h-11 px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg transition-colors flex items-center justify-center"
+                type="button">Draft Save</button><button
+                class="flex-1 h-11 px-space-md rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm transition-colors flex items-center justify-center"
+                type="button">Submit Report</button></div>
+    </footer>
+</body>
+
+</html>

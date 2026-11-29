@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+
+<html dir="ltr" lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+        name="viewport" />
+    <meta content="mobile_stack" name="shell-type" />
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script
+        id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "tertiary-fixed-dim": "#86d7ad", "on-secondary-container": "#316e52", "outline-variant": "#c1c8c2", "surface-container-low": "#f1f3ff", "surface-container-high": "#e3e8f9", "primary-fixed-dim": "#a5d0b9", "primary-fixed": "#c1ecd4", "primary": "#012d1d", "on-surface": "#161c27", "on-secondary": "#ffffff", "background": "#f9f9ff", "on-primary-container": "#86af99", "on-primary-fixed-variant": "#274e3d", "inverse-surface": "#2a303d", "primary-container": "#1b4332", "surface-variant": "#dde2f3", "error": "#ba1a1a", "on-tertiary-container": "#65b68e", "surface": "#f9f9ff", "on-surface-variant": "#414844", "surface-container-highest": "#dde2f3", "surface-bright": "#f9f9ff", "surface-dim": "#d4daea", "on-secondary-fixed-variant": "#0e5138", "error-container": "#ffdad6", "surface-tint": "#3f6653", "inverse-on-surface": "#ecf0ff", "secondary": "#2c694e", "on-error": "#ffffff", "on-secondary-fixed": "#002114", "on-background": "#161c27", "on-primary": "#ffffff", "tertiary-fixed": "#a1f4c8", "surface-container": "#e8eeff", "secondary-container": "#aeeecb", "on-tertiary-fixed": "#002113", "secondary-fixed": "#b1f0ce", "secondary-fixed-dim": "#95d4b3", "on-tertiary": "#ffffff", "tertiary": "#002d1b", "outline": "#717973", "inverse-primary": "#a5d0b9", "tertiary-container": "#00452d", "on-error-container": "#93000a", "surface-container-lowest": "#ffffff", "on-primary-fixed": "#002114", "on-tertiary-fixed-variant": "#005236" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter-sm": "1rem", "space-lg": "1.5rem", "space-xs": "0.25rem", "gutter": "1.5rem", "margin": "2rem", "space-xl": "2rem", "space-sm": "0.5rem", "margin-sm": "1rem", "space-md": "1rem" }, "fontFamily": { "headline-lg-mobile": ["Plus Jakarta Sans"], "body-sm": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "data-mono": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "headline-xl-mobile": ["Plus Jakarta Sans"], "label-lg": ["Inter"], "headline-xl": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "label-sm": ["Inter"], "headline-sm": ["Plus Jakarta Sans"], "label-md": ["Inter"], "body-md": ["Inter"] }, "fontSize": { "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }], "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "data-mono": ["13px", { "lineHeight": "18px", "letterSpacing": "0", "fontWeight": "500" }], "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "headline-xl-mobile": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }], "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" }], "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.005em", "fontWeight": "600" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }] } } } };</script>
+    <style>
+        @layer base {
+
+            html,
+            body {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                min-height: 100%;
+                background-color: #f9f9ff;
+            }
+
+            body {
+                overscroll-behavior-y: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .pb-safe {
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+            }
+
+            .pt-safe {
+                padding-top: env(safe-area-inset-top, 0px);
+            }
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+
+<body
+    class="bg-surface text-on-surface antialiased flex flex-col min-h-screen selection:bg-secondary-container selection:text-on-secondary-container">
+    <header
+        class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe">
+        <div class="h-14 px-margin-sm flex items-center justify-between gap-space-sm">
+            <div class="flex items-center gap-space-xs"><button aria-label="Go back"
+                    class="min-w-[48px] min-h-[48px] -ms-2 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container transition-colors active:scale-95"
+                    onclick="history.back()" type="button"><span
+                        class="material-symbols-outlined text-[24px] rtl:rotate-180">arrow_back</span></button>
+                <h1 class="font-headline-sm text-headline-sm text-on-surface truncate">Review Report</h1>
+            </div>
+            <div class="flex items-center gap-space-xs"><button aria-label="Toggle Arabic language"
+                    class="min-w-[48px] min-h-[48px] px-space-sm flex items-center justify-center rounded-full text-secondary hover:bg-surface-container font-label-md text-label-md transition-colors active:scale-95"
+                    type="button"><span dir="rtl" lang="ar">العربية</span></button>
+                <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0 shadow-sm">
+                    <span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div>
+            </div>
+        </div>
+    </header>
+    <main class="flex-1 flex flex-col relative w-full pt-14 pb-24 px-gutter-sm bg-surface">
+        <div class="flex flex-col w-full gap-space-md">
+            <!-- Status Context Breadcrumb / Stage Indicator -->
+            <div class="flex items-center justify-between px-space-xs">
+                <div class="flex items-center gap-space-xs">
+                    <span
+                        class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">
+                        3
+                    </span>
+                    <span class="font-label-md text-label-md text-on-surface">Verification Review</span>
+                </div>
+                <span class="font-data-mono text-data-mono text-on-surface-variant flex items-center gap-1">
+                    <span class="inline-block w-2 h-2 rounded-full bg-error"></span>
+                    Pending AI Triage
+                </span>
+            </div>
+            <!-- 1. Photo Preview Component -->
+            <section class="relative w-full rounded-xl overflow-hidden bg-surface-container-high shadow-sm group">
+                <div class="aspect-[16/10] w-full relative">
+                    <img alt="Roadway hazard capture" class="w-full h-full object-cover"
+                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqWb5Rz_2akBt2C1xGMxhlYffYKNXXmPGIZDF_UxZj8LCFO_tZ0e6HwVNU2vv9wBCGbtGJt8PoVtZWSN2Wn1RaRdWjVyU3GLwrSE1uPgHsvwW4C83J1M98YxZ9C6QZ3d6_uBHATqfZ8B9umCkjxaKSH9FIYAevoKtyN7CAbMsAJBRV5jJ_pRSXELFz-ThOzx3y4u_uM6JrpFOCfol-g2HGz0iEH6k7PiMI8bZrEbjD" />
+                    <!-- Soft ambient gradient to preserve contrast -->
+                    <div
+                        class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none">
+                    </div>
+                    <!-- Live telemetry pill overlay (Top Left) -->
+                    <div
+                        class="absolute top-space-sm left-space-sm flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-black/45 backdrop-blur-md text-white font-data-mono text-label-sm">
+                        <span class="material-symbols-outlined text-[14px] text-tertiary-fixed">photo_camera</span>
+                        <span>IMG_2984.RAW</span>
+                    </div>
+                    <!-- Retake Floating Action (Top Right) -->
+                    <button aria-label="Retake photograph"
+                        class="absolute top-space-sm right-space-sm flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-on-surface hover:bg-surface-container-lowest shadow-sm active:scale-95 transition-all"
+                        type="button">
+                        <span class="material-symbols-outlined text-[16px] text-secondary">flip_camera_ios</span>
+                        <span class="font-label-sm text-label-sm">Retake</span>
+                    </button>
+                    <!-- Inspection metadata bar (Bottom) -->
+                    <div
+                        class="absolute bottom-space-sm inset-x-space-sm flex items-center justify-between text-white/90 font-label-sm text-label-sm">
+                        <span class="flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[16px]">straighten</span>
+                            <span>Targeting ~1.2m distance</span>
+                        </span>
+                        <span class="bg-surface/20 backdrop-blur-sm px-2 py-0.5 rounded font-data-mono text-[10px]">
+                            f/1.8 • 1/240s
+                        </span>
+                    </div>
+                </div>
+            </section>
+            <!-- 2. AI Result Card (State D: Analysis Error) -->
+            <section class="w-full rounded-xl bg-error-container/40 p-space-md shadow-sm relative overflow-hidden">
+                <!-- Visual accent indicator strip -->
+                <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-error"></div>
+                <div class="flex items-start gap-space-sm">
+                    <div
+                        class="w-10 h-10 rounded-full bg-error-container text-on-error-container flex items-center justify-center shrink-0 shadow-sm">
+                        <span class="material-symbols-outlined text-[22px]">warning</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-1">
+                            <h2 class="font-headline-sm text-headline-sm text-on-error-container">Inspection Timed Out
+                            </h2>
+                            <span
+                                class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm">
+                                Err 504
+                            </span>
+                        </div>
+                        <p class="mt-1 font-body-md text-body-md text-on-surface-variant">
+                            The server took too long to respond. Please try again.
+                        </p>
+                    </div>
+                </div>
+                <!-- Error Detail Badge / Diagnostic Pill -->
+                <div
+                    class="mt-space-sm bg-surface-container-lowest/80 rounded-lg p-space-sm flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[16px] text-error">cloud_off</span>
+                        <span class="font-body-sm text-body-sm text-on-surface-variant">Edge neural model
+                            unreached</span>
+                    </div>
+                    <span class="font-data-mono text-[11px] text-on-surface-variant">Retry queue: 1/3</span>
+                </div>
+                <!-- Responsive Action Buttons Inside Card -->
+                <div class="mt-space-md flex flex-col gap-space-sm">
+                    <button
+                        class="w-full h-11 px-space-md rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm flex items-center justify-center gap-2 active:scale-[0.99] transition-all"
+                        id="retry-btn" type="button">
+                        <span class="material-symbols-outlined text-[20px] transition-transform"
+                            id="retry-icon">refresh</span>
+                        <span>Try again</span>
+                    </button>
+                    <button
+                        class="w-full h-11 px-space-md rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg shadow-sm flex items-center justify-center gap-2 active:scale-[0.99] transition-all"
+                        type="button">
+                        <span class="material-symbols-outlined text-[20px] text-secondary">photo_library</span>
+                        <span>Choose another photo</span>
+                    </button>
+                </div>
+            </section>
+            <!-- 3. Location Row -->
+            <section class="w-full bg-surface-container-lowest rounded-xl p-space-md shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-space-sm min-w-0">
+                        <div
+                            class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[22px]">my_location</span>
+                        </div>
+                        <div class="flex flex-col min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-label-lg text-label-lg text-on-surface truncate">Location ready</span>
+                                <span
+                                    class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-secondary text-on-secondary text-[11px]">
+                                    <span class="material-symbols-outlined text-[12px]">check</span>
+                                </span>
+                            </div>
+                            <span class="font-data-mono text-data-mono text-on-surface-variant truncate mt-0.5">
+                                30.04440, 31.23570
+                            </span>
+                        </div>
+                    </div>
+                    <button aria-label="Edit coordinates on map"
+                        class="shrink-0 px-space-sm py-1 rounded-lg bg-surface-container-low text-secondary hover:bg-surface-container font-label-md text-label-md flex items-center gap-1 transition-colors"
+                        type="button">
+                        <span class="material-symbols-outlined text-[16px]">edit_location_alt</span>
+                        <span>Adjust</span>
+                    </button>
+                </div>
+                <!-- Micro Satellite Telemetry Footprint -->
+                <div
+                    class="mt-space-sm pt-space-xs flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+                    <span class="flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[14px] text-secondary">satellite_alt</span>
+                        <span>GPS Precision: ±1.8m (RTK Lock)</span>
+                    </span>
+                    <span class="font-data-mono text-[11px]">El-Tahrir Sq Corridor</span>
+                </div>
+            </section>
+            <!-- 4. Optional Note Field -->
+            <section class="w-full bg-surface-container-lowest rounded-xl p-space-md shadow-sm">
+                <div class="flex items-center justify-between mb-space-xs">
+                    <label class="font-label-lg text-label-lg text-on-surface flex items-center gap-1"
+                        for="incident-note">
+                        <span>Add a note</span>
+                        <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(optional)</span>
+                    </label>
+                    <span class="font-data-mono text-body-sm text-on-surface-variant" id="char-counter">0/500</span>
+                </div>
+                <div class="relative mt-space-xs">
+                    <textarea
+                        class="w-full rounded-lg bg-surface-container-low p-space-sm font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:bg-surface-container-lowest focus:outline-none transition-colors resize-none"
+                        id="incident-note" maxlength="500"
+                        placeholder="Add context about traffic disruption, hazard visibility, or depth..."
+                        rows="3"></textarea>
+                </div>
+                <div class="mt-space-xs flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[16px] text-on-surface-variant">info</span>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">
+                        Notes are visible to municipal field road repair crews.
+                    </p>
+                </div>
+            </section>
+            <!-- 5. Inline Advisory & Disabled Bottom Action Section -->
+            <section class="w-full flex flex-col gap-space-xs mt-space-xs">
+                <div class="flex items-center justify-center gap-1.5 text-center px-space-sm text-error">
+                    <span class="material-symbols-outlined text-[18px]">lock</span>
+                    <p class="font-label-md text-label-md">
+                        Resolve the error above to continue
+                    </p>
+                </div>
+                <!-- Disabled Primary Action -->
+                <button aria-disabled="true"
+                    class="w-full h-12 rounded-xl bg-surface-container-highest text-on-surface-variant/50 font-headline-sm text-headline-sm flex items-center justify-center gap-2 cursor-not-allowed select-none opacity-80"
+                    disabled="" type="button">
+                    <span class="material-symbols-outlined text-[20px]">assignment_turned_in</span>
+                    <span>Submit report</span>
+                </button>
+            </section>
+        </div>
+        <script>
+            (function () {
+                const noteArea = document.getElementById('incident-note');
+                const counter = document.getElementById('char-counter');
+                const retryBtn = document.getElementById('retry-btn');
+                const retryIcon = document.getElementById('retry-icon');
+
+                if (noteArea && counter) {
+                    noteArea.addEventListener('input', function () {
+                        const count = this.value.length;
+                        counter.textContent = count + '/500';
+                    });
+                }
+
+                if (retryBtn && retryIcon) {
+                    retryBtn.addEventListener('click', function () {
+                        retryIcon.classList.add('animate-spin');
+                        retryBtn.disabled = true;
+                        setTimeout(function () {
+                            retryIcon.classList.remove('animate-spin');
+                            retryBtn.disabled = false;
+                        }, 1200);
+                    });
+                }
+            })();
+        </script>
+    </main>
+    <footer
+        class="fixed bottom-0 inset-x-0 z-40 bg-surface/90 backdrop-blur-xl shadow-[0_-4px_16px_rgba(0,0,0,0.04)] pb-safe">
+        <div class="h-20 px-margin-sm flex items-center justify-between gap-space-md max-w-[360px] mx-auto w-full">
+            <button
+                class="flex-1 h-11 px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg transition-colors flex items-center justify-center"
+                type="button">Draft Save</button><button
+                class="flex-1 h-11 px-space-md rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm transition-colors flex items-center justify-center"
+                type="button">Submit Report</button></div>
+    </footer>
+</body>
+
+</html>

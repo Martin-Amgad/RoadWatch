@@ -1,64 +1,38 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:roadwatch_mobile/app/theme.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_tokens.dart';
 
-/// Responsible AI Assurance Panel (M-9). Show wherever AI output appears.
-class AiDisclaimerBanner extends StatelessWidget {
-  const AiDisclaimerBanner({super.key});
+/// Fixed disclaimer required on every AI-bearing screen.
+class AiDisclaimer extends StatelessWidget {
+  const AiDisclaimer({super.key});
+
+  static const String text =
+      'Preliminary, image-based indicator. Not a professional engineering assessment.';
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
-    return DecoratedBox(
+    return Container(
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(7),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(width: 3, color: AppColors.secondary),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.verified_user_outlined,
-                            size: 16,
-                            color: AppColors.secondary,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'AI analysis · preliminary',
-                            style: text.labelMedium,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'AI detections and severity ratings are preliminary '
-                        'estimates to help staff prioritize. They are not '
-                        'engineering measurements, and municipal staff make all '
-                        'repair decisions.',
-                        style: text.bodySmall!.copyWith(
-                          color: AppColors.inkMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+        color: AppColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: const Border(
+          left: BorderSide(color: AppColors.secondary, width: 3),
         ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.shield_outlined,
+              size: 18, color: AppColors.secondary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTextStyles.bodySm
+                  .copyWith(color: AppColors.onSurfaceVariant, height: 1.5),
+            ),
+          ),
+        ],
       ),
     );
   }
