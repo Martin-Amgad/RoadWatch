@@ -1,47 +1,29 @@
-/// A GPS position. Plain Dart, no package types leak out of the service.
-class Coordinates {
-  final double latitude;
-  final double longitude;
+import '../../features/report/domain/report_models.dart';
 
-  const Coordinates({required this.latitude, required this.longitude});
+enum LocationStatus {
+  checking,
+  found,
+  servicesDisabled,
+  denied,
+  permanentlyDenied,
+  unavailable,
 }
 
-/// Every outcome of asking for the location (M-3). Sealed, so the UI's
-/// switch must handle each case.
-sealed class LocationResult {
-  const LocationResult();
+class LocationResult {
+  const LocationResult(this.status, [this.coordinates]);
+
+  const LocationResult.checking() : this(LocationStatus.checking);
+
+  final LocationStatus status;
+  final Coordinates? coordinates;
+
+  bool get isFound => status == LocationStatus.found && coordinates != null;
+
+  bool get isChecking => status == LocationStatus.checking;
 }
 
-class LocationFound extends LocationResult {
-  final Coordinates coordinates;
-  const LocationFound(this.coordinates);
-}
-
-/// GPS is switched off on the device. UI: offer openLocationSettings().
-class LocationServiceDisabled extends LocationResult {
-  const LocationServiceDisabled();
-}
-
-/// Permission denied, but the user can still be asked again.
-class LocationPermissionDenied extends LocationResult {
-  const LocationPermissionDenied();
-}
-
-/// Permission denied permanently. UI: offer openAppSettings().
-class LocationPermissionBlocked extends LocationResult {
-  const LocationPermissionBlocked();
-}
-
-/// Permission is fine but no fix was obtained (timeout or platform error).
-class LocationUnavailable extends LocationResult {
-  const LocationUnavailable();
-}
-
-abstract class LocationService {
-  /// Checks GPS and permission (asking if needed), then returns a position.
-  /// Never throws: every failure is a [LocationResult].
+abstract interface class LocationService {
   Future<LocationResult> getCurrentLocation();
 
-  Future<void> openAppSettings();
-  Future<void> openLocationSettings();
+  Future<void> openSettings(LocationStatus status);
 }

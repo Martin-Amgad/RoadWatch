@@ -4,89 +4,118 @@ enum Severity {
   medium,
   high;
 
-  static Severity fromApi(String? value) {
-    for (final s in Severity.values) {
-      if (s.name == value?.toLowerCase()) return s;
-    }
-    throw FormatException('Unknown severity: $value');
-  }
+  static Severity fromApi(String label) => switch (label.toLowerCase()) {
+        'none' => Severity.none,
+        'low' => Severity.low,
+        'medium' => Severity.medium,
+        'high' => Severity.high,
+        _ => throw FormatException('Unknown severity label: $label'),
+      };
+}
+
+class Coordinates {
+  const Coordinates({required this.latitude, required this.longitude});
+
+  static const int _displayDecimals = 5;
+
+  final double latitude;
+  final double longitude;
+
+  String get display =>
+      '${latitude.toStringAsFixed(_displayDecimals)}, '
+      '${longitude.toStringAsFixed(_displayDecimals)}';
 }
 
 class Detection {
-  const Detection({required this.classId, required this.confidence, this.bbox});
+  const Detection({
+    required this.classId,
+    required this.confidence,
+    this.bbox,
+  });
 
-  /// Raw API identifier, e.g. "longitudinal_crack".
-  final String classId;
-  final double confidence;
-
-  /// [x_min, y_min, x_max, y_max] in pixels (not displayed yet).
-  final List<double>? bbox;
-
-  /// Display label, e.g. "Longitudinal crack".
-  String get category {
-    final spaced = classId.replaceAll('_', ' ');
-    return spaced.isEmpty
-        ? spaced
-        : spaced[0].toUpperCase() + spaced.substring(1);
+  factory Detection.fromJson(Map<String, dynamic> json) {
+    final rawBbox = json['bbox'] as List<dynamic>?;
+    return Detection(
+      classId: json['class_name'] as String,
+      confidence: (json['confidence'] as num).toDouble(),
+      bbox: rawBbox?.map((value) => (value as num).toDouble()).toList(),
+    );
   }
 
-  factory Detection.fromJson(Map<String, dynamic> json) => Detection(
-    classId: json['class_name'] as String, // ASSUMPTION
-    confidence: (json['confidence'] as num).toDouble(),
-    bbox: (json['bbox'] as List?)?.map((e) => (e as num).toDouble()).toList(),
-  );
+  final String classId;
+  final double confidence;
+  final List<double>? bbox;
 }
 
 class AnalysisResult {
   const AnalysisResult({
     required this.analysisId,
+    required this.damageCategory,
+    required this.confidence,
     required this.detections,
     required this.severity,
-    this.severityScore,
+    required this.severityScore,
   });
 
+  factory AnalysisResult.fromJson(Map<String, dynamic> json) {
+    final rawDetections = json['detections'] as List<dynamic>? ?? const [];
+    return AnalysisResult(
+      analysisId: json['analysis_id'] as String,
+      damageCategory: json['damage_category'] as String?,
+      confidence: (json['confidence'] as num?)?.toDouble() ?? 0,
+      detections: rawDetections
+          .map((item) => Detection.fromJson(item as Map<String, dynamic>))
+          .toList(),
+      severity: Severity.fromApi(json['severity_label'] as String),
+      severityScore: (json['severity_score'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
   final String analysisId;
+  final String? damageCategory;
+  final double confidence;
   final List<Detection> detections;
   final Severity severity;
-  final double? severityScore;
+  final double severityScore;
 
   bool get hasDetections => detections.isNotEmpty;
-
-  factory AnalysisResult.fromJson(Map<String, dynamic> json) => AnalysisResult(
-    analysisId: json['analysis_id'] as String, // ASSUMPTION
-    detections: (json['detections'] as List)
-        .map((e) => Detection.fromJson(e as Map<String, dynamic>))
-        .toList(),
-    severity: Severity.fromApi(json['severity_label'] as String?),
-    severityScore: (json['severity_score'] as num?)?.toDouble(),
-  );
 }
 
 class ReportSubmission {
   const ReportSubmission({
     required this.analysisId,
-    required this.latitude,
-    required this.longitude,
-    this.notes,
+    required this.coordinates,
+    this.description,
   });
 
-  final String analysisId; // replaces the File image
-  final double latitude;
-  final double longitude;
-  final String? notes;
+  final String analysisId;
+  final Coordinates coordinates;
+  final String? description;
+
+  Map<String, dynamic> toJson() => {
+        'analysis_id': analysisId,
+        'latitude': coordinates.latitude,
+        'longitude': coordinates.longitude,
+        if (description != null) 'description': description,
+      };
 }
 
 class SubmittedReport {
-  const SubmittedReport({required this.reportId, this.severity});
+  const SubmittedReport({
+    required this.reportId,
+    required this.damageCategory,
+    required this.severity,
+  });
+
+  factory SubmittedReport.fromJson(Map<String, dynamic> json) {
+    return SubmittedReport(
+      reportId: json['report_id'] as String,
+      damageCategory: json['damage_category'] as String?,
+      severity: Severity.fromApi(json['severity_label'] as String),
+    );
+  }
 
   final String reportId;
-  final Severity? severity;
-
-  factory SubmittedReport.fromJson(Map<String, dynamic> json) =>
-      SubmittedReport(
-        reportId: json['report_id'] as String, // ASSUMPTION
-        severity: json['severity_label'] == null
-            ? null
-            : Severity.fromApi(json['severity_label'] as String),
-      );
+  final String? damageCategory;
+  final Severity severity;
 }

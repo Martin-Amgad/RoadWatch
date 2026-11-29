@@ -1,65 +1,81 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
+
 import '../theme/app_tokens.dart';
 
-/// 16:10 rounded photo with a small "Retake" pill at top-right.
-/// Purely presentational — caller owns the callback.
 class PhotoPreview extends StatelessWidget {
   const PhotoPreview({
     super.key,
     required this.image,
+    required this.retakeLabel,
     required this.onRetake,
   });
 
   final File image;
+  final String retakeLabel;
   final VoidCallback onRetake;
 
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
-      aspectRatio: 16 / 10,
+      aspectRatio: AppSizes.photoAspectRatio,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadii.xl),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Container(
-              color: AppColors.surfaceContainerHigh,
-              child: Image.file(image, fit: BoxFit.cover),
-            ),
-            // Retake pill (top-right)
-            Positioned(
-              top: 8,
-              right: 8,
-              child: Material(
-                color: Colors.black.withValues(alpha: 0.65),
-                shape: const StadiumBorder(),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: onRetake,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Icon(Icons.photo_camera_outlined,
-                            size: 16, color: Colors.white),
-                        SizedBox(width: 6),
-                        Text('Retake',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.4,
-                            )),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            Image.file(image, fit: BoxFit.cover),
+            PositionedDirectional(
+              top: AppSpacing.sm,
+              end: AppSpacing.sm,
+              child: _RetakeButton(label: retakeLabel, onPressed: onRetake),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RetakeButton extends StatelessWidget {
+  const _RetakeButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.inverseSurface.withValues(alpha: 0.8),
+      shape: const StadiumBorder(),
+      child: InkWell(
+        onTap: onPressed,
+        customBorder: const StadiumBorder(),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppSizes.minTouchTarget,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.photo_camera,
+                  size: 18,
+                  color: AppColors.inverseOnSurface,
+                ),
+                const SizedBox(width: AppSpacing.xs + 2),
+                Text(
+                  label,
+                  style: AppTextStyles.labelMd.copyWith(
+                    color: AppColors.inverseOnSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -1,55 +1,92 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_tokens.dart';
 import 'language_toggle.dart';
 
-/// Shared top bar. Leading + trailing slots are Directionality-aware,
-/// so RTL mirrors automatically.
-class AppHeader extends StatelessWidget implements PreferredSizeWidget {
+class AppHeader extends StatelessWidget {
   const AppHeader({
     super.key,
-    this.leading,
     this.title,
-    this.trailing,
-    this.showLanguageToggle = true,
+    this.onBack,
+    this.showBrand = false,
   });
 
-  final Widget? leading;
-  /// Optional title shown immediately after [leading] (before the Spacer).
-  final Widget? title;
-  final Widget? trailing;
-  final bool showLanguageToggle;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(64);
+  final String? title;
+  final VoidCallback? onBack;
+  final bool showBrand;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface.withValues(alpha: 0.85),
-      elevation: 0,
-      child: SafeArea(
-        bottom: false,
-        child: SizedBox(
-          height: 64,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                      child: Row(
-            children: [
-              if (leading != null) leading!,
-              if (title != null) ...[
-                const SizedBox(width: AppSpacing.sm),
-                Flexible(child: title!),
-              ],
-              const Spacer(),
-                if (trailing != null) ...[
-                  trailing!,
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                if (showLanguageToggle) const LanguageToggle(),
-              ],
+    return Container(
+      height: AppSizes.headerHeight,
+      padding: const EdgeInsetsDirectional.only(
+        start: AppSpacing.sm,
+        end: AppSpacing.md,
+      ),
+      color: AppColors.surface,
+      child: Row(
+        children: [
+          if (onBack != null)
+            IconButton(
+              onPressed: onBack,
+              icon: const BackButtonIcon(),
+              color: AppColors.primary,
+              iconSize: 24,
+              constraints: const BoxConstraints(
+                minWidth: AppSizes.minTouchTarget,
+                minHeight: AppSizes.minTouchTarget,
+              ),
+            )
+          else
+            const SizedBox(width: AppSpacing.sm),
+          if (showBrand) const _BrandMark(),
+          if (title != null)
+            Expanded(
+              child: Text(
+                title!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.headlineSm.copyWith(
+                  color: AppColors.primary,
+                ),
+              ),
+            )
+          else
+            const Spacer(),
+          const LanguageToggle(),
+        ],
+      ),
+    );
+  }
+}
+
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.primaryContainer,
+              borderRadius: BorderRadius.circular(AppRadius.small),
+            ),
+            child: const Icon(
+              Icons.add_road,
+              size: 22,
+              color: AppColors.onPrimary,
             ),
           ),
-        ),
+          const SizedBox(width: AppSpacing.sm),
+          Text(
+            'RoadWatch',
+            style: AppTextStyles.headlineSm.copyWith(color: AppColors.primary),
+          ),
+        ],
       ),
     );
   }

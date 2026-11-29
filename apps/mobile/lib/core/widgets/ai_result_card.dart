@@ -1,309 +1,207 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:flutter/material.dart';
+
+import '../../features/report/presentation/report_draft_controller.dart';
+import '../errors/error_messages.dart';
+import '../strings/fixed_strings.dart';
 import '../theme/app_tokens.dart';
-import 'ai_disclaimer.dart';
+import 'ai_disclaimer_banner.dart';
+import 'app_card.dart';
+import 'primary_button.dart';
+import 'secondary_button.dart';
 import 'severity_chip.dart';
+import '../../features/report/domain/report_models.dart';
 
-/// One widget, five variants. Caller decides which factory to use.
 class AiResultCard extends StatelessWidget {
-  const AiResultCard._({
-    required this.child,
-    this.accent = AppColors.secondary,
+  const AiResultCard({
+    super.key,
+    required this.draft,
+    required this.strings,
+    required this.onRetryAnalysis,
+    required this.onChooseAnotherPhoto,
+    required this.onRetake,
   });
 
-  factory AiResultCard.loading() => AiResultCard._(child: const _LoadingBody());
-
-  factory AiResultCard.detected({
-    required String category,
-    required double confidence,
-    required SeverityLevel severity,
-  }) =>
-      AiResultCard._(
-        child: _DetectedBody(
-          category: category,
-          confidence: confidence,
-          severity: severity,
-        ),
-      );
-
-  factory AiResultCard.noDetection({
-    required VoidCallback onRetake,
-  }) =>
-      AiResultCard._(child: _NoDetectionBody(onRetake: onRetake));
-
-  factory AiResultCard.error({
-    required String message,
-    required VoidCallback onRetry,
-    required VoidCallback onChooseAnother,
-  }) =>
-      AiResultCard._(
-        accent: AppColors.error,
-        child: _ErrorBody(
-          message: message,
-          onRetry: onRetry,
-          onChooseAnother: onChooseAnother,
-        ),
-      );
-
-  final Widget child;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 3,
-            height: 44,
-            decoration: BoxDecoration(
-              color: accent,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: child),
-        ],
-      ),
-    );
-  }
-}
-
-class _LoadingBody extends StatelessWidget {
-  const _LoadingBody();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: const [
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.4,
-                color: AppColors.secondary,
-              ),
-            ),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text('Analyzing your photo…',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
-                  )),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'The server may be waking up.',
-          style: AppTextStyles.bodySm
-              .copyWith(color: AppColors.onSurfaceVariant),
-        ),
-      ],
-    );
-  }
-}
-
-class _DetectedBody extends StatelessWidget {
-  const _DetectedBody({
-    required this.category,
-    required this.confidence,
-    required this.severity,
-  });
-
-  final String category;
-  final double confidence;
-  final SeverityLevel severity;
-
-  @override
-  Widget build(BuildContext context) {
-    final pct = (confidence * 100).round();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('CLASSIFICATION',
-                      style: AppTextStyles.labelSm
-                          .copyWith(letterSpacing: 1.2)),
-                  const SizedBox(height: 2),
-                  Text(category,
-                      style: AppTextStyles.headlineLgMobile
-                          .copyWith(color: AppColors.onSurface)),
-                ],
-              ),
-            ),
-            SeverityChip(level: severity),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Container(
-          padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(AppRadii.md),
-          ),
-          child: Row(
-            children: [
-              Text('Confidence',
-                  style: AppTextStyles.labelSm
-                      .copyWith(color: AppColors.onSurfaceVariant)),
-              const Spacer(),
-              Text('$pct%',
-                  style: AppTextStyles.headlineSm.copyWith(
-                    color: AppColors.onSurface,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  )),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        const AiDisclaimer(),
-      ],
-    );
-  }
-}
-
-class _NoDetectionBody extends StatelessWidget {
-  const _NoDetectionBody({required this.onRetake});
-
+  final ReportDraftState draft;
+  final AppStrings strings;
+  final VoidCallback onRetryAnalysis;
+  final VoidCallback onChooseAnotherPhoto;
   final VoidCallback onRetake;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text('No supported road damage detected.',
-                  style: AppTextStyles.headlineSm
-                      .copyWith(color: AppColors.onSurface)),
-            ),
-            const SeverityChip(level: SeverityLevel.none),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        SizedBox(
-          width: double.infinity,
-          height: 44,
-          child: OutlinedButton.icon(
-            onPressed: onRetake,
-            icon: const Icon(Icons.photo_camera_outlined, size: 18),
-            label: const Text('Retake'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.onSurface,
-              side: const BorderSide(color: AppColors.outlineVariant),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadii.md),
-              ),
+    final analysis = draft.analysis;
+
+    switch (draft.analysisPhase) {
+      case AnalysisPhase.idle:
+      case AnalysisPhase.loading:
+        return _buildAnalyzing();
+      case AnalysisPhase.failure:
+        return _buildFailure();
+      case AnalysisPhase.success:
+        if (analysis == null) return _buildAnalyzing();
+        return analysis.hasDetections
+            ? _buildDetected(analysis)
+            : _buildNoDetection(analysis);
+    }
+  }
+
+  Widget _buildAnalyzing() {
+    return AppCard(
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 40,
+            height: 40,
+            child: CircularProgressIndicator(
+              strokeWidth: 3.5,
+              color: AppColors.secondary,
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        const AiDisclaimer(),
-      ],
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(strings.analyzing, style: AppTextStyles.headlineSm),
+                const SizedBox(height: AppSpacing.xs),
+                Text(strings.analyzingHint, style: AppTextStyles.bodySm),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
-}
 
-class _ErrorBody extends StatelessWidget {
-  const _ErrorBody({
-    required this.message,
-    required this.onRetry,
-    required this.onChooseAnother,
-  });
+  Widget _buildFailure() {
+    final error = draft.analysisError;
+    final message = error == null
+        ? strings.errorServer
+        : messageForError(error, strings);
 
-  final String message;
-  final VoidCallback onRetry;
-  final VoidCallback onChooseAnother;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.errorContainer,
+    return AppCard(
+      color: AppColors.errorContainer.withValues(alpha: 0.4),
+      borderColor: AppColors.error,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: AppColors.error),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  message,
+                  style: AppTextStyles.bodyMd.copyWith(
+                    color: AppColors.onErrorContainer,
+                  ),
+                ),
               ),
-              child: const Icon(Icons.warning_amber_rounded,
-                  size: 18, color: AppColors.error),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PrimaryButton(
+            label: strings.tryAgain,
+            icon: Icons.refresh,
+            onPressed: onRetryAnalysis,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SecondaryButton(
+            label: strings.chooseAnotherPhoto,
+            icon: Icons.photo_library,
+            onPressed: onChooseAnotherPhoto,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetected(AnalysisResult analysis) {
+    final confidencePercent = '${(analysis.confidence * 100).round()}%';
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      strings.classification,
+                      style: AppTextStyles.labelMd.copyWith(
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                    Text(
+                      strings.categoryName(analysis.damageCategory),
+                      style: AppTextStyles.headlineLg,
+                    ),
+                  ],
+                ),
+              ),
+              SeverityChip(severity: analysis.severity, strings: strings),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.sm + 4),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceLow,
+              borderRadius: BorderRadius.circular(AppRadius.small),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text('Analysis failed',
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(strings.confidence, style: AppTextStyles.bodyMd),
+                Text(
+                  confidencePercent,
+                  textDirection: TextDirection.ltr,
                   style: AppTextStyles.headlineSm.copyWith(
-                    color: AppColors.onSurface,
-                  )),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(message,
-            style: AppTextStyles.bodyMd
-                .copyWith(color: AppColors.onSurfaceVariant)),
-        const SizedBox(height: AppSpacing.md),
-        SizedBox(
-          width: double.infinity,
-          height: 44,
-          child: ElevatedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh, size: 18),
-            label: const Text('Try again'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.onPrimary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadii.md),
-              ),
+                    color: AppColors.secondary,
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        SizedBox(
-          width: double.infinity,
-          height: 44,
-          child: OutlinedButton.icon(
-            onPressed: onChooseAnother,
-            icon: const Icon(Icons.photo_library_outlined, size: 18),
-            label: const Text('Choose another photo'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.onSurface,
-              side: const BorderSide(color: AppColors.outlineVariant),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadii.md),
+          const SizedBox(height: AppSpacing.md),
+          AiDisclaimerBanner(text: strings.aiDisclaimer),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNoDetection(AnalysisResult analysis) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  strings.noDamageDetected,
+                  style: AppTextStyles.labelLg,
+                ),
               ),
-            ),
+              const SizedBox(width: AppSpacing.sm),
+              SeverityChip(severity: analysis.severity, strings: strings),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: AppSpacing.md),
+          SecondaryButton(
+            label: strings.retake,
+            icon: Icons.photo_camera,
+            onPressed: onRetake,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AiDisclaimerBanner(text: strings.aiDisclaimer),
+        ],
+      ),
     );
   }
 }

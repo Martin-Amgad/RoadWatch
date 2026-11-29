@@ -1,51 +1,59 @@
 import 'package:geolocator/geolocator.dart';
-import 'package:roadwatch_mobile/core/services/location_service.dart';
+
+import '../../features/report/domain/report_models.dart';
+import 'location_service.dart';
 
 class GeolocatorLocationService implements LocationService {
-  const GeolocatorLocationService();
+  static const Duration _locationTimeout = Duration(seconds: 15);
 
   @override
   Future<LocationResult> getCurrentLocation() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        return const LocationServiceDisabled();
+        return const LocationResult(LocationStatus.servicesDisabled);
       }
 
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+      final permission = await _resolvePermission();
+      if (permission == LocationPermission.deniedForever) {
+        return const LocationResult(LocationStatus.permanentlyDenied);
       }
-
-      switch (permission) {
-        case LocationPermission.denied:
-          return const LocationPermissionDenied();
-        case LocationPermission.deniedForever:
-          return const LocationPermissionBlocked();
-        case LocationPermission.unableToDetermine:
-          return const LocationUnavailable();
-        case LocationPermission.whileInUse || LocationPermission.always:
-          break;
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.unableToDetermine) {
+        return const LocationResult(LocationStatus.denied);
       }
 
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 15),
+          timeLimit: _locationTimeout,
         ),
       );
-
-      return LocationFound(
-        Coordinates(latitude: position.latitude, longitude: position.longitude),
+      return LocationResult(
+        LocationStatus.found,
+        Coordinates(
+          latitude: position.latitude,
+          longitude: position.longitude,
+        ),
       );
-    } catch (_) {
-      // Timeout or platform error: the UI treats it as "no fix, try again".
-      return const LocationUnavailable();
+    } on Exception {
+      return const LocationResult(LocationStatus.unavailable);
     }
   }
 
-  @override
-  Future<void> openAppSettings() => Geolocator.openAppSettings();
+  Future<LocationPermission> _resolvePermission() async {
+    final current = await Geolocator.checkPermission();
+    if (current == LocationPermission.denied) {
+      return Geolocator.requestPermission();
+    }
+    return current;
+  }
 
   @override
-  Future<void> openLocationSettings() => Geolocator.openLocationSettings();
+  Future<void> openSettings(LocationStatus status) async {
+    if (status == LocationStatus.servicesDisabled) {
+      await Geolocator.openLocationSettings();
+    } else {
+      await Geolocator.openAppSettings();
+    }
+  }
 }
