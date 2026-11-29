@@ -1,0 +1,53 @@
+# ==============================================================================
+# LOCKED MUNICIPAL DAMAGE TAXONOMY (Single Source of Truth)
+# ==============================================================================
+# Rules:
+# 1. 'id' is the zero-based YOLO class index used in .txt label files.
+# 2. NEVER reorder, delete, or rename items once training begins.
+# 3. Any change requires team approval and updates to rules.yaml & vocabulary.md.
+
+version: 1
+project: RoadWatch-Municipal
+
+classes:
+  - id: 0
+    source_code: D00
+    name: longitudinal_crack
+    domain: road_damage
+    description: Cracks running parallel to the roadway centerline.
+
+  - id: 1
+    source_code: D10
+    name: transverse_crack
+    domain: road_damage
+    description: Cracks running perpendicular to the roadway centerline.
+
+  - id: 2
+    source_code: D20
+    name: alligator_crack
+    domain: road_damage
+    description: Interconnected fatigue cracks resembling alligator skin.
+
+  - id: 3
+    source_code: D40
+    name: pothole
+    domain: road_damage
+    description: Bowl-shaped cavity or structural depression in the road surface.
+
+  - id: 4
+    source_code: M01
+    name: trash_pile
+    domain: sanitation
+    description: Accumulated garbage bags, dumped debris, or overflowing waste piles.
+
+  - id: 5
+    source_code: M02
+    name: sewer_overflow
+    domain: water_sewer
+    description: Standing sewage, burst pipe flooding, or overflowing storm drains.
+
+  - id: 6
+    source_code: M03
+    name: damaged_infrastructure
+    domain: infrastructure
+    description: Broken streetlights, fallen signs, exposed wiring, or damaged barriers.

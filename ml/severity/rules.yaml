@@ -1,0 +1,44 @@
+# ==============================================================================
+# MUNICIPAL SEVERITY SCORING RULES (M5)
+# ==============================================================================
+# Disclaimer: Weights and thresholds below are initial team judgments for
+# preliminary triage only, not certified civil engineering standards.
+
+version: 1
+classes_version: 1  # Must match classes.yaml version
+
+# 1. Category hazard weights (0.0 to 1.0)
+# Higher weight = greater immediate public safety, health, or vehicle hazard.
+category_weights:
+  sewer_overflow: 1.00         # Immediate public health & traffic hazard
+  pothole: 1.00                # High risk of vehicle damage or accidents
+  alligator_crack: 0.80        # Structural pavement failure leading to potholes
+  damaged_infrastructure: 0.75 # Public safety risk (exposed hardware/obstruction)
+  trash_pile: 0.70             # Sanitation/blockage hazard
+  transverse_crack: 0.50       # Moderate surface wear
+  longitudinal_crack: 0.40     # Early-stage surface wear
+
+# 2. Bounding-box area normalization
+# Formula: area_factor = min((bbox_area / image_area) / full_impact_area_ratio, 1.0)
+# An object covering >= 15% (0.15) of the camera frame reaches maximum size impact.
+full_impact_area_ratio: 0.15
+
+# 3. Multi-detection aggregation
+# When multiple issues appear in one photo:
+# total_score = min(1.0, max_detection_score + secondary_weight * sum(other_scores))
+secondary_detection_weight: 0.25
+
+# 4. Final label thresholds
+# Score >= high_threshold   -> "High"
+# Score >= medium_threshold -> "Medium"
+# Score >  0.0              -> "Low"
+# Zero detections           -> "None" (score: 0.0)
+thresholds:
+  medium: 0.15
+  high: 0.40
+
+labels:
+  none: "None"
+  low: "Low"
+  medium: "Medium"
+  high: "High"
