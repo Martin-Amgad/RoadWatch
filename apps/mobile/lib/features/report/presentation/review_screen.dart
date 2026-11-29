@@ -101,152 +101,76 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppHeader(
-        leading: IconButton(
-          onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back,
-              color: AppColors.onSurface, size: 22),
-          tooltip: 'Go back',
+      appBar: AppBar(title: const Text('Review report')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (draft.image != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.file(
+                  draft.image!,
+                  height: 240,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            const SizedBox(height: 16),
+            _AnalysisSection(draft: draft, controller: controller),
+            const SizedBox(height: 16),
+            _LocationTile(draft: draft, controller: controller, ref: ref),
+            const SizedBox(height: 16),
+            TextFormField(
+              initialValue: draft.notes,
+              onChanged: controller.setNotes,
+              maxLines: 3,
+              maxLength: 500,
+              decoration: const InputDecoration(labelText: 'Notes (optional)'),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: draft.canSubmit ? controller.submit : null,
+              child: submitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Submit report'),
+            ),
+            if (!draft.canSubmit && draft.submission == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  !draft.hasLocation
+                      ? 'A location is required to submit.'
+                      : 'Waiting for the AI analysis.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+          ],
         ),
-        trailing: _ReviewTitle(),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (draft.image != null)
-                    PhotoPreview(image: draft.image!, onRetake: _onRetake)
-                  else
-                    const _PhotoPlaceholder(),
-                  const SizedBox(height: AppSpacing.md),
-                  _buildAiCard(state, analysis),
-                  const SizedBox(height: AppSpacing.md),
-                  _buildLocationRow(state, draft),
-                  const SizedBox(height: AppSpacing.md),
-                  _buildNoteField(),
-                ],
-              ),
-            ),
-          ),
-          // Inline error banner sits above the bottom bar only in
-          // state F-failed, per Global spec.
-          if (state == _ReviewState.submissionFailed)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm,
-              ),
-              child: InlineErrorBanner(
-                message:
-                    'Could not submit. Check your connection and try again.',
-                onRetry: _onSubmit,
-              ),
-            ),
-          _buildActionBar(state),
-        ],
       ),
     );
   }
+}
 
-  // ─── AI card switch ────────────────────────────────────────────────────
+class _AnalysisSection extends StatelessWidget {
+  final ReportDraftState draft;
+  final ReportDraftController controller;
 
-  Widget _buildAiCard(_ReviewState state, AsyncValue<dynamic> analysis) {
-    switch (state) {
-      case _ReviewState.analyzing:
-        return AiResultCard.loading();
+  const _AnalysisSection({required this.draft, required this.controller});
 
-      case _ReviewState.analysisError:
-        return AiResultCard.error(
-          message:
-              'The server took too long to respond. Please try again.',
-          onRetry: _onRetryAnalysis,
-          onChooseAnother: _onChooseAnother,
-        );
+  @override
+  Widget build(BuildContext context) {
+    final analysis = draft.analysis;
 
-      case _ReviewState.detected:
-      case _ReviewState.locationBlocked:
-      case _ReviewState.submitting:
-      case _ReviewState.submissionFailed:
-        final result = analysis.valueOrNull;
-        // TODO(api): map real AnalysisResult fields once model is confirmed.
-        // Expecting: result.detections (non-empty), result.severity.
-        return AiResultCard.detected(
-          category: result?.detections?.first.category ?? 'Pothole',
-          confidence: result?.detections?.first.confidence ?? 0.82,
-          severity: _mapSeverity(result?.severity),
-        );
-
-      case _ReviewState.noDetection:
-        return AiResultCard.noDetection(onRetake: _onRetake);
-    }
-  }
-
-  SeverityLevel _mapSeverity(dynamic severity) {
-    // TODO(api): map your domain Severity enum → SeverityLevel.
-    // Placeholder mapping by string name:
-    switch ('$severity'.toLowerCase()) {
-      case 'severity.high':
-      case 'high':
-        return SeverityLevel.high;
-      case 'severity.medium':
-      case 'medium':
-        return SeverityLevel.medium;
-      case 'severity.low':
-      case 'low':
-        return SeverityLevel.low;
-      default:
-        return SeverityLevel.none;
-    }
-  }
-
-  // ─── Location row switch ──────────────────────────────────────────────
-
-  Widget _buildLocationRow(_ReviewState state, dynamic draft) {
-    if (state == _ReviewState.locationBlocked) {
-      return LocationRow.error(
-        onRetry: _onRetryLocation,
-        onOpenSettings: _onOpenSettings,
-      );
-    }
-    if (draft.locationResult != null) {
-      // TODO(api): confirm field names on locationResult.
-      final lat = draft.locationResult.latitude as double? ?? 0;
-      final lon = draft.locationResult.longitude as double? ?? 0;
-      return LocationRow.ready(
-        coordinates:
-            '${lat.toStringAsFixed(5)}, ${lon.toStringAsFixed(5)}',
-      );
-    }
-    // Pending location (rare) — show error variant to guide user.
-    return LocationRow.error(
-      onRetry: _onRetryLocation,
-      onOpenSettings: _onOpenSettings,
-    );
-  }
-
-  // ─── Note field ───────────────────────────────────────────────────────
-
-  Widget _buildNoteField() {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    if (analysis == null || analysis.isLoading) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Row(
             children: [
               const Icon(Icons.edit_note,
                   size: 18, color: AppColors.secondary),

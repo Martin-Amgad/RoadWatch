@@ -13,5 +13,12 @@ String errorMessage(Object error) {
     ServerException() =>
       'The server had a problem. Please try again in a moment.',
     UnknownException() => 'Something went wrong. Please try again.',
+    InvalidCoordinatesException() =>
+      'We couldn\'t use your location. Please try again.',
+    DescriptionTooLongException() =>
+      'Your description is too long. Please shorten it.',
+    AnalysisExpiredException() =>
+      'This analysis expired. Please retake the photo.',
+    InvalidResponseException() => 'Something went wrong. Please try again.',
   };
 }

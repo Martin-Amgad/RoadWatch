@@ -43,6 +43,30 @@ class ServerException extends AppException {
     : super('Unexpected server response');
 }
 
+/// Latitude/longitude rejected by the server (out of range or malformed).
+class InvalidCoordinatesException extends AppException {
+  const InvalidCoordinatesException()
+    : super('The coordinates were rejected by the server');
+}
+
+/// The description (notes) exceeds the server's maximum length.
+class DescriptionTooLongException extends AppException {
+  const DescriptionTooLongException() : super('The description is too long');
+}
+
+/// The analysis_id is unknown or older than the 24h server-side window.
+/// Recovery: the user must re-run the analysis (retake / re-pick the photo).
+class AnalysisExpiredException extends AppException {
+  const AnalysisExpiredException()
+    : super('The analysis expired or was not found');
+}
+
+/// A 2xx response whose body didn't match the expected shape.
+class InvalidResponseException extends AppException {
+  const InvalidResponseException()
+    : super('The server response could not be parsed');
+}
+
 /// Anything not classified above, so nothing escapes as a raw crash.
 class UnknownException extends AppException {
   const UnknownException([super.message = 'Unknown error']);
