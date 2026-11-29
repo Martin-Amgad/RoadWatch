@@ -15,31 +15,31 @@ The intended ownership boundary is:
 
 Status labels used below:
 
-| Label | Meaning |
-| --- | --- |
-| **Implemented** | Present in source and connected to its local caller. |
-| **Mocked** | Deliberately simulated; does not call the real service. |
+| Label                                      | Meaning                                                           |
+| ------------------------------------------ | ----------------------------------------------------------------- |
+| **Implemented**                            | Present in source and connected to its local caller.              |
+| **Mocked**                                 | Deliberately simulated; does not call the real service.           |
 | **Implemented, live verification pending** | Code exists, but external service behavior has not been verified. |
-| **Incomplete / gap** | Some code exists, but behavior or integration remains incomplete. |
-| **Planned / inferred** | Project-level expectation not demonstrated by current source. |
+| **Incomplete / gap**                       | Some code exists, but behavior or integration remains incomplete. |
+| **Planned / inferred**                     | Project-level expectation not demonstrated by current source.     |
 
 Primary shared references are the [API contract](../../docs/api/contract.md), [generated OpenAPI document](../../docs/api/openapi.json), [database schema](../../docs/architecture/database-schema.md), [shared vocabulary](../../docs/architecture/vocabulary.md), and [API service README](../../services/api/README.md).
 
 ## 2. Technology Stack
 
-| Technology | Responsibility |
-| --- | --- |
-| Flutter / Dart | Mobile UI and application code. Android is the configured/demo platform. |
-| `material_ui` | Material-style UI components. |
-| `flutter_riverpod` | Dependency injection and report draft state management. |
-| `go_router` | App navigation and route guards. |
-| Dio | HTTP requests to the versioned API, multipart upload, JSON requests and error handling. |
-| `image_picker` | Camera/gallery image selection and client-side resize/compression. |
-| `geolocator` | Device location permissions, current location, and settings links. |
-| `shared_preferences` | Persists whether the privacy notice was accepted. |
-| FastAPI / Pydantic | Backend routes, request validation, and response schemas. |
-| PostgreSQL / PostGIS | Durable report and analysis metadata, coordinates, and spatial indexing. |
-| Supabase Storage | Private object storage for pending and submitted photos. |
+| Technology                           | Responsibility                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Flutter / Dart                       | Mobile UI and application code. Android is the configured/demo platform.                          |
+| `material_ui`                        | Material-style UI components.                                                                     |
+| `flutter_riverpod`                   | Dependency injection and report draft state management.                                           |
+| `go_router`                          | App navigation and route guards.                                                                  |
+| Dio                                  | HTTP requests to the versioned API, multipart upload, JSON requests and error handling.           |
+| `image_picker`                       | Camera/gallery image selection and client-side resize/compression.                                |
+| `geolocator`                         | Device location permissions, current location, and settings links.                                |
+| `shared_preferences`                 | Persists whether the privacy notice was accepted.                                                 |
+| FastAPI / Pydantic                   | Backend routes, request validation, and response schemas.                                         |
+| PostgreSQL / PostGIS                 | Durable report and analysis metadata, coordinates, and spatial indexing.                          |
+| Supabase Storage                     | Private object storage for pending and submitted photos.                                          |
 | YOLO / severity / clustering modules | Backend-owned detection, severity scoring, and geographic clustering, bound through API adapters. |
 
 The mobile package manifest is [pubspec.yaml](pubspec.yaml), with a Dart SDK constraint of `^3.13.4`. It declares `PlusJakartaSans` and `Inter` font files under `assets/fonts`; no `assets` directory was found during this inspection, so verify those assets are available in a clean checkout/build.
@@ -53,18 +53,19 @@ apps/mobile/
 ├── lib/
 │   ├── main.dart                         # Entry point and SharedPreferences setup
 │   ├── providers.dart                    # API/mock repository and device service wiring
-│   ├── app/
-│   │   ├── app.dart                      # MaterialApp.router root
-│   │   ├── config.dart                   # Compile-time app configuration
-│   │   ├── router.dart                   # Paths, privacy redirect, draft guards
-│   │   └── theme.dart                    # Theme, colors and typography
 │   ├── core/
 │   │   ├── errors/                       # AppException types and UI messages
 │   │   ├── network/                      # Dio construction and API error mapping
 │   │   ├── services/                     # Camera/gallery and location abstractions
+│   │   ├── theme/
+│   │   │   └── app_tokens.dart           # Design tokens (AppColors/AppSpacing/etc.)
 │   │   ├── storage/                      # Privacy acceptance preference
 │   │   ├── strings/                      # Fixed copy and description length constant
-│   │   └── widgets/                      # AI disclaimer banner
+│   │   └── widgets/                      # Shared presentation widgets
+│   │       #   app_header, language_toggle, primary_button, secondary_button,
+│   │       #   severity_chip, ai_disclaimer, photo_preview, location_row,
+│   │       #   ai_result_card, inline_error_banner, sticky_action_bar,
+│   │       #   copyable_id_chip
 │   └── features/
 │       ├── onboarding/privacy_screen.dart
 │       └── report/
@@ -176,16 +177,16 @@ sequenceDiagram
 
 ### Feature implementation status
 
-| Feature | Status |
-| --- | --- |
-| Privacy notice and remembered acceptance | **Implemented** using one SharedPreferences boolean. |
-| Camera/gallery and resize request | **Implemented** through `image_picker`. File type and actual size are validated by the backend, not guaranteed by the client. |
-| Device GPS, permission states and settings actions | **Implemented** through `geolocator`; location is required to submit. |
-| Real API analysis and report submission | **Implemented in client source** through Dio and `ApiReportRepository`; default runtime is still mock unless `USE_MOCK=false`. |
-| Mock API scenarios | **Implemented** for success, no detections, timeout, no connection, bad image, server error and one-time expired analysis. Provider currently chooses `analysisExpiredOnce`. |
-| Local report history/offline queue | **Not implemented.** The current report draft is ephemeral. |
-| Citizen login / “my reports” | **Not implemented and not in the MVP scope.** |
-| Mobile-specific end-to-end/widget tests | **Incomplete.** `test/widget_test.dart` remains the starter counter test. Backend tests exist separately. |
+| Feature                                            | Status                                                                                                                                                                       |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Privacy notice and remembered acceptance           | **Implemented** using one SharedPreferences boolean.                                                                                                                         |
+| Camera/gallery and resize request                  | **Implemented** through `image_picker`. File type and actual size are validated by the backend, not guaranteed by the client.                                                |
+| Device GPS, permission states and settings actions | **Implemented** through `geolocator`; location is required to submit.                                                                                                        |
+| Real API analysis and report submission            | **Implemented in client source** through Dio and `ApiReportRepository`; default runtime is still mock unless `USE_MOCK=false`.                                               |
+| Mock API scenarios                                 | **Implemented** for success, no detections, timeout, no connection, bad image, server error and one-time expired analysis. Provider currently chooses `analysisExpiredOnce`. |
+| Local report history/offline queue                 | **Not implemented.** The current report draft is ephemeral.                                                                                                                  |
+| Citizen login / “my reports”                       | **Not implemented and not in the MVP scope.**                                                                                                                                |
+| Mobile-specific end-to-end/widget tests            | **Incomplete.** `test/widget_test.dart` remains the starter counter test. Backend tests exist separately.                                                                    |
 
 ## 6. Data Models and Data Flow
 
@@ -193,30 +194,30 @@ sequenceDiagram
 
 Defined in [report_models.dart](lib/features/report/domain/report_models.dart):
 
-| Model | Contents and role |
-| --- | --- |
-| `Severity` | Enum `none`, `low`, `medium`, `high`; `fromApi` accepts case-insensitive API labels. |
-| `Detection` | `classId` from API `class_name`, `confidence`, optional `bbox`; `category` converts snake_case to a basic title-case display string. |
-| `AnalysisResult` | `analysisId`, detection list, severity, optional `severityScore`; derives `hasDetections`. |
+| Model              | Contents and role                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `Severity`         | Enum `none`, `low`, `medium`, `high`; `fromApi` accepts case-insensitive API labels.                                                     |
+| `Detection`        | `classId` from API `class_name`, `confidence`, optional `bbox`; `category` converts snake_case to a basic title-case display string.     |
+| `AnalysisResult`   | `analysisId`, detection list, severity, optional `severityScore`; derives `hasDetections`.                                               |
 | `ReportSubmission` | `analysisId`, latitude, longitude, optional `notes`. It no longer carries the image because the image was uploaded in the analysis step. |
-| `SubmittedReport` | `reportId` and optional severity decoded from the response. |
+| `SubmittedReport`  | `reportId` and optional severity decoded from the response.                                                                              |
 
 `ReportDraftState` also includes the local `File`, `LocationResult`, analysis/submission async state, current notes, and picker-failure state. `Coordinates` is a pair of decimal-degree latitude and longitude values. The location abstraction enumerates found, services-disabled, permission-denied, permanently-blocked, and unavailable states.
 
 ### API-to-mobile field mapping
 
-| API field | Mobile representation |
-| --- | --- |
-| `analysis_id` | `AnalysisResult.analysisId`, then `ReportSubmission.analysisId` |
-| `class_name` | `Detection.classId` |
-| `confidence` | `Detection.confidence` |
-| `bbox` | Optional `Detection.bbox` as numeric list |
-| `severity_label` | `Severity` enum |
-| `severity_score` | Optional `AnalysisResult.severityScore`; not shown in the current screen |
-| `description` | `ReportSubmission.notes` (trimmed, blank becomes `null`) |
-| `report_id` | `SubmittedReport.reportId` |
+| API field                                | Mobile representation                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `analysis_id`                            | `AnalysisResult.analysisId`, then `ReportSubmission.analysisId`                                                    |
+| `class_name`                             | `Detection.classId`                                                                                                |
+| `confidence`                             | `Detection.confidence`                                                                                             |
+| `bbox`                                   | Optional `Detection.bbox` as numeric list                                                                          |
+| `severity_label`                         | `Severity` enum                                                                                                    |
+| `severity_score`                         | Optional `AnalysisResult.severityScore`; not shown in the current screen                                           |
+| `description`                            | `ReportSubmission.notes` (trimmed, blank becomes `null`)                                                           |
+| `report_id`                              | `SubmittedReport.reportId`                                                                                         |
 | `damage_category`, analysis `confidence` | Present in API response but currently not retained by `AnalysisResult`; current UI displays each detection instead |
-| `status`, `cluster_id`, `created_at` | Returned by report create but not currently retained or displayed by the mobile model |
+| `status`, `cluster_id`, `created_at`     | Returned by report create but not currently retained or displayed by the mobile model                              |
 
 Parsing is performed in model `fromJson` factories. Unknown severity labels throw `FormatException`; the API repository translates JSON `FormatException` and `TypeError` into `InvalidResponseException`. The client does not calculate detection, severity, or cluster values.
 
@@ -245,11 +246,11 @@ flowchart LR
 
 All mobile endpoints are under `/api/v1`, with `API_VERSION_PATH` configurable in the app.
 
-| Endpoint | Authentication | Mobile request and response |
-| --- | --- | --- |
-| `POST /api/v1/analyze` | Public | Multipart form field `image`; response includes `analysis_id`, nullable `damage_category`, primary `confidence`, `detections` (`class_name`, `confidence`, `bbox`), `severity_label`, and `severity_score`. |
-| `POST /api/v1/reports` | Public | JSON `{analysis_id, latitude, longitude, description}`; returns `201` with `report_id`, `created_at`, damage summary, severity label/score, status, and nullable `cluster_id`. |
-| `GET /api/v1/health` | Public, not currently called by mobile | Returns `status` and `model_version`. Useful for deployment checks. |
+| Endpoint               | Authentication                         | Mobile request and response                                                                                                                                                                                 |
+| ---------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/analyze` | Public                                 | Multipart form field `image`; response includes `analysis_id`, nullable `damage_category`, primary `confidence`, `detections` (`class_name`, `confidence`, `bbox`), `severity_label`, and `severity_score`. |
+| `POST /api/v1/reports` | Public                                 | JSON `{analysis_id, latitude, longitude, description}`; returns `201` with `report_id`, `created_at`, damage summary, severity label/score, status, and nullable `cluster_id`.                              |
+| `GET /api/v1/health`   | Public, not currently called by mobile | Returns `status` and `model_version`. Useful for deployment checks.                                                                                                                                         |
 
 Staff-only routes (`GET /reports`, `GET /reports/{report_id}`, `PATCH /reports/{report_id}/status`) are for the dashboard. The mobile app must not contain the staff `X-API-Key`.
 
@@ -279,12 +280,12 @@ The API error body is `{ "error": { "code": "...", "message": "..." } }`. The mo
 
 Mobile compile-time configuration in [config.dart](lib/app/config.dart):
 
-| Dart define | Default | Purpose |
-| --- | --- | --- |
-| `API_BASE_URL` | `http://10.0.2.2:8000` | API origin; `10.0.2.2` reaches the host machine from the Android emulator. A physical device requires a reachable host. |
-| `API_VERSION_PATH` | `/api/v1` | API path prefix. |
-| `USE_MOCK` | `true` | Chooses mock or real report repository. |
-| `AUTHORITY_NAME` | `Municipal Services` | Home-screen authority label. |
+| Dart define        | Default                | Purpose                                                                                                                 |
+| ------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `API_BASE_URL`     | `http://10.0.2.2:8000` | API origin; `10.0.2.2` reaches the host machine from the Android emulator. A physical device requires a reachable host. |
+| `API_VERSION_PATH` | `/api/v1`              | API path prefix.                                                                                                        |
+| `USE_MOCK`         | `true`                 | Chooses mock or real report repository.                                                                                 |
+| `AUTHORITY_NAME`   | `Municipal Services`   | Home-screen authority label.                                                                                            |
 
 Timeouts are 35 seconds to connect, 35 seconds to send, and 65 seconds to receive. Run with e.g. `flutter run --dart-define=USE_MOCK=false --dart-define=API_BASE_URL=https://<api-host>`. The app manifest declares Android Internet and location permissions; the debug manifest enables cleartext for local development. Use HTTPS for deployed environments.
 
@@ -296,10 +297,10 @@ The schema is implemented in [001_initial_schema.sql](../../infra/db/migrations/
 
 ### Tables and data lifecycle
 
-| Table | Purpose and key fields |
-| --- | --- |
-| `analyses` | Temporary analysis keyed by UUID `id`; includes creation time, pending `image_path`, image dimensions, detections JSONB, nullable damage category, confidence, severity label and score. |
-| `reports` | Durable report keyed by UUID `id`; includes timestamps, final `image_path`, required PostGIS location, nullable description/category, confidence, detections JSONB, severity label/score, status, and nullable `cluster_id`. |
+| Table      | Purpose and key fields                                                                                                                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `analyses` | Temporary analysis keyed by UUID `id`; includes creation time, pending `image_path`, image dimensions, detections JSONB, nullable damage category, confidence, severity label and score.                                     |
+| `reports`  | Durable report keyed by UUID `id`; includes timestamps, final `image_path`, required PostGIS location, nullable description/category, confidence, detections JSONB, severity label/score, status, and nullable `cluster_id`. |
 
 The `analysis_id` in the API maps to `analyses.id`; `report_id` maps to `reports.id`. Analysis is single-use: report creation inserts the report and deletes its analysis row in one database transaction. The pending image is moved to `reports/<report_id>.<ext>` before the DB operation and restored if report insertion fails. Clustering runs after creation; the backend logs clustering failure and leaves the report persisted.
 

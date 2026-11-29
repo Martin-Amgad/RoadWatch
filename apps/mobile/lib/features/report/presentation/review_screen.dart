@@ -1,8 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/location_service.dart'
+    show
+        LocationFound,
+        LocationResult;
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/ai_result_card.dart';
 import '../../../core/widgets/app_header.dart';
@@ -12,7 +14,8 @@ import '../../../core/widgets/photo_preview.dart';
 import '../../../core/widgets/severity_chip.dart';
 import '../../../core/widgets/sticky_action_bar.dart';
 import '../../../providers.dart';
-import '../presentation/report_draft_controller.dart';
+import '../domain/report_models.dart' show AnalysisResult, Severity;
+import 'report_draft_controller.dart';
 
 /// Review screen — one widget, six visual states driven by
 /// [ReportDraftState]. Global block authority: no footer bar,
@@ -32,8 +35,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   @override
   void initState() {
     super.initState();
-    // Seed the field with the current draft notes.
-    // TODO(api): replace `notes` with the real field name from ReportDraftState.
     final notes = ref.read(reportDraftProvider).notes ?? '';
     _noteCtrl = TextEditingController(text: notes);
   }
@@ -47,33 +48,31 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   // ─── Actions ───────────────────────────────────────────────────────────
 
   void _onRetake() {
-    // TODO(api): call controller's retake / pickPhoto again.
-    // e.g. ref.read(reportDraftProvider.notifier).retake();
+    ref.read(reportDraftProvider.notifier).pickPhoto();
   }
 
   void _onRetryAnalysis() {
-    // TODO(api): ref.read(reportDraftProvider.notifier).retryAnalysis();
+    ref.read(reportDraftProvider.notifier).retryAnalysis();
   }
 
   void _onChooseAnother() {
-    // TODO(api): open gallery picker again — controller method.
+    ref.read(reportDraftProvider.notifier).pickPhoto();
   }
 
   void _onRetryLocation() {
-    // TODO(api): ref.read(reportDraftProvider.notifier).retryLocation();
+    ref.read(reportDraftProvider.notifier).retryLocation();
   }
 
   void _onOpenSettings() {
-    // TODO(api): ref.read(reportDraftProvider.notifier).openLocationSettings();
-    // Or Geolocator.openAppSettings() / openLocationSettings().
+    ref.read(reportDraftProvider.notifier).openLocationSettings();
   }
 
   void _onSubmit() {
     final notes = _noteCtrl.text.trim();
-    // TODO(api): replace with real method signature.
-    // e.g. ref.read(reportDraftProvider.notifier)
-    //        .submit(notes: notes.isEmpty ? null : notes);
-    // NOTE: we do NOT navigate here — router guard + controller handle it.
+    ref
+        .read(reportDraftProvider.notifier)
+        .setNotes(notes.isEmpty ? null : notes);
+    ref.read(reportDraftProvider.notifier).submit();
   }
 
   // ─── Build ─────────────────────────────────────────────────────────────
@@ -82,13 +81,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   Widget build(BuildContext context) {
     final draft = ref.watch(reportDraftProvider);
 
-    // Derive the visual state from existing state fields.
-    // TODO(api): replace `analysis`, `locationResult`, `submission`
-    // with the real field names in ReportDraftState.
     final analysis = draft.analysis;
-    final locationOk = draft.locationResult != null;
-    final locationError = !locationOk && draft.locationErrorMessage != null;
+    final locationOk = draft.location is LocationFound;
+    final locationError = !locationOk &&
+        draft.location is! LocationFound;
     final submission = draft.submission;
+    final submissionLoading = submission?.isLoading ?? false;
+    final submissionError = submission?.hasError ?? false;
 
     final state = _deriveState(
       analysisLoading: analysis.isLoading,
@@ -96,12 +95,11 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       analysisValue: analysis.valueOrNull,
       locationOk: locationOk,
       locationError: locationError,
-      submissionLoading: submission.isLoading,
-      submissionError: submission.hasError,
+      submissionLoading: submissionLoading,
+      submissionError: submissionError,
     );
 
     return Scaffold(
-<<<<<<< HEAD
       backgroundColor: AppColors.surface,
       appBar: AppHeader(
         leading: IconButton(
@@ -109,70 +107,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           icon: const Icon(Icons.arrow_back,
               color: AppColors.onSurface, size: 22),
           tooltip: 'Go back',
-=======
-      appBar: AppBar(title: const Text('Review report')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (draft.image != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.file(
-                  draft.image!,
-                  height: 240,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            const SizedBox(height: 16),
-            _AnalysisSection(draft: draft, controller: controller),
-            const SizedBox(height: 16),
-            _LocationTile(draft: draft, controller: controller, ref: ref),
-            const SizedBox(height: 16),
-            TextFormField(
-              initialValue: draft.notes,
-              onChanged: controller.setNotes,
-              maxLines: 3,
-              maxLength: 500,
-              decoration: const InputDecoration(labelText: 'Notes (optional)'),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: draft.canSubmit ? controller.submit : null,
-              child: submitting
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Submit report'),
-            ),
-            if (!draft.canSubmit && draft.submission == null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  !draft.hasLocation
-                      ? 'A location is required to submit.'
-                      : 'Waiting for the AI analysis.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-          ],
->>>>>>> 73ab4709fdb34c87366fcbc12c19d10739e46fa3
         ),
-        trailing: _ReviewTitle(),
+        title: const _ReviewTitle(),
       ),
       body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
+              padding: const EdgeInsets.all(AppSpacing.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -183,19 +125,20 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   const SizedBox(height: AppSpacing.md),
                   _buildAiCard(state, analysis),
                   const SizedBox(height: AppSpacing.md),
-                  _buildLocationRow(state, draft),
+                  _buildLocationRow(state, draft.location),
                   const SizedBox(height: AppSpacing.md),
                   _buildNoteField(),
                 ],
               ),
             ),
           ),
-          // Inline error banner sits above the bottom bar only in
-          // state F-failed, per Global spec.
           if (state == _ReviewState.submissionFailed)
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm,
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.sm,
               ),
               child: InlineErrorBanner(
                 message:
@@ -211,15 +154,15 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
   // ─── AI card switch ────────────────────────────────────────────────────
 
-  Widget _buildAiCard(_ReviewState state, AsyncValue<dynamic> analysis) {
+  Widget _buildAiCard(
+      _ReviewState state, AsyncValue<AnalysisResult> analysis) {
     switch (state) {
       case _ReviewState.analyzing:
         return AiResultCard.loading();
 
       case _ReviewState.analysisError:
         return AiResultCard.error(
-          message:
-              'The server took too long to respond. Please try again.',
+          message: 'The server took too long to respond. Please try again.',
           onRetry: _onRetryAnalysis,
           onChooseAnother: _onChooseAnother,
         );
@@ -229,11 +172,12 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       case _ReviewState.submitting:
       case _ReviewState.submissionFailed:
         final result = analysis.valueOrNull;
-        // TODO(api): map real AnalysisResult fields once model is confirmed.
-        // Expecting: result.detections (non-empty), result.severity.
+        final first = (result?.detections.isNotEmpty ?? false)
+            ? result!.detections.first
+            : null;
         return AiResultCard.detected(
-          category: result?.detections?.first.category ?? 'Pothole',
-          confidence: result?.detections?.first.confidence ?? 0.82,
+          category: first?.category ?? 'Pothole',
+          confidence: first?.confidence ?? 0.0,
           severity: _mapSeverity(result?.severity),
         );
 
@@ -242,43 +186,30 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
   }
 
-  SeverityLevel _mapSeverity(dynamic severity) {
-    // TODO(api): map your domain Severity enum → SeverityLevel.
-    // Placeholder mapping by string name:
-    switch ('$severity'.toLowerCase()) {
-      case 'severity.high':
-      case 'high':
+  SeverityLevel _mapSeverity(Severity? severity) {
+    switch (severity) {
+      case Severity.high:
         return SeverityLevel.high;
-      case 'severity.medium':
-      case 'medium':
+      case Severity.medium:
         return SeverityLevel.medium;
-      case 'severity.low':
-      case 'low':
+      case Severity.low:
         return SeverityLevel.low;
-      default:
+      case Severity.none:
+      case null:
         return SeverityLevel.none;
     }
   }
 
   // ─── Location row switch ──────────────────────────────────────────────
 
-  Widget _buildLocationRow(_ReviewState state, dynamic draft) {
-    if (state == _ReviewState.locationBlocked) {
-      return LocationRow.error(
-        onRetry: _onRetryLocation,
-        onOpenSettings: _onOpenSettings,
-      );
-    }
-    if (draft.locationResult != null) {
-      // TODO(api): confirm field names on locationResult.
-      final lat = draft.locationResult.latitude as double? ?? 0;
-      final lon = draft.locationResult.longitude as double? ?? 0;
+  Widget _buildLocationRow(_ReviewState state, LocationResult location) {
+    if (location is LocationFound) {
       return LocationRow.ready(
         coordinates:
-            '${lat.toStringAsFixed(5)}, ${lon.toStringAsFixed(5)}',
+            '${location.coordinates.latitude.toStringAsFixed(5)}, '
+            '${location.coordinates.longitude.toStringAsFixed(5)}',
       );
     }
-    // Pending location (rare) — show error variant to guide user.
     return LocationRow.error(
       onRetry: _onRetryLocation,
       onOpenSettings: _onOpenSettings,
@@ -304,8 +235,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   size: 18, color: AppColors.secondary),
               const SizedBox(width: 6),
               Expanded(
-                child: Text('Add a note (optional)',
-                    style: AppTextStyles.labelLg),
+                child:
+                    Text('Add a note (optional)', style: AppTextStyles.labelLg),
               ),
               ValueListenableBuilder<TextEditingValue>(
                 valueListenable: _noteCtrl,
@@ -342,9 +273,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               contentPadding: const EdgeInsets.all(12),
             ),
             style: AppTextStyles.bodyMd,
-            onChanged: (_) {
-              // TODO(api): persist notes into draft state as user types.
-              // ref.read(reportDraftProvider.notifier).setNotes(value);
+            onChanged: (value) {
+              ref.read(reportDraftProvider.notifier).setNotes(
+                    value.trim().isEmpty ? null : value,
+                  );
             },
           ),
         ],
@@ -357,12 +289,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   Widget _buildActionBar(_ReviewState state) {
     switch (state) {
       case _ReviewState.analyzing:
-        return const StickyActionBar(
-          label: 'Submit report',
-          onPressed: null,
-          helper: 'Waiting for the analysis',
-        );
-
       case _ReviewState.analysisError:
         return const StickyActionBar(
           label: 'Submit report',
@@ -412,7 +338,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   _ReviewState _deriveState({
     required bool analysisLoading,
     required bool analysisError,
-    required dynamic analysisValue,
+    required AnalysisResult? analysisValue,
     required bool locationOk,
     required bool locationError,
     required bool submissionLoading,
@@ -423,10 +349,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     if (analysisLoading) return _ReviewState.analyzing;
     if (analysisError) return _ReviewState.analysisError;
     if (locationError || !locationOk) return _ReviewState.locationBlocked;
-    // TODO(api): use `analysisValue.hasDetections` when the real field exists.
-    final hasDetections =
-        (analysisValue?.detections?.isNotEmpty ?? false) as bool;
-    return hasDetections
+    return (analysisValue?.hasDetections ?? false)
         ? _ReviewState.detected
         : _ReviewState.noDetection;
   }

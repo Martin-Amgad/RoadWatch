@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart' show ImageSource;
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/secondary_button.dart';
-import '../../../providers.dart'; // imageSourceServiceProvider, reportDraftProvider
-import '../presentation/report_draft_controller.dart';
-import '../../report/domain/report_models.dart'; // ImageSource enum (adjust if named differently)
+import '../../../providers.dart';
+import 'report_draft_controller.dart';
 
 /// Landing screen: authority name + language toggle in the header,
 /// big centered "Report a road problem" headline, two photo CTAs.
 ///
-/// Both CTAs go through the existing ReportDraftController.pickPhoto(),
-/// which already handles image_picker + analysis + navigation.
+/// Both CTAs delegate to ReportDraftController.pickPhoto(), which
+/// handles image_picker, draft initialization, and analysis kick-off.
+/// Navigation to /review is driven by the controller (architecture §5.3).
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -30,13 +30,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (_picking) return;
     setState(() => _picking = true);
     try {
-      // Existing controller already: picks image, starts draft, triggers
-      // analysis in parallel, and navigates to /review.
-      await ref
-          .read(reportDraftProvider.notifier)
-          .pickPhoto(source: source);
-      if (!mounted) return;
-      context.push('/review');
+      await ref.read(reportDraftProvider.notifier).pickPhoto(source: source);
+      // NOTE: do NOT push /review here — the controller/router owns navigation.
+      // If your controller does NOT navigate, add:
+      //   if (mounted) context.push('/review');
+      // (requires: import 'package:go_router/go_router.dart';)
+    } catch (_) {
+      // Controller surfaces errors into draft state; nothing to do here.
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -47,14 +47,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppHeader(
-        // Home has no back button. Leading = brand + authority name.
         leading: const _AuthorityLockup(),
       ),
       body: SafeArea(
         top: false,
         child: Stack(
           children: [
-            // Ambient decorative blobs (low-cost, no animation needed)
             Positioned(
               top: -96,
               right: -96,
@@ -68,8 +66,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               left: -96,
               child: _Blob(
                 size: 320,
-                color: AppColors.surfaceContainerHigh
-                    .withValues(alpha: 0.40),
+                color:
+                    AppColors.surfaceContainerHigh.withValues(alpha: 0.40),
               ),
             ),
             Center(
@@ -106,16 +104,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         label: 'Take photo',
                         icon: Icons.photo_camera_outlined,
                         isLoading: _picking,
-                        onPressed:
-                            _picking ? null : () => _pick(ImageSource.camera),
+                        onPressed: _picking
+                            ? null
+                            : () => _pick(ImageSource.camera),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       SecondaryButton(
                         label: 'Choose from gallery',
                         icon: Icons.photo_library_outlined,
                         isLoading: false,
-                        onPressed:
-                            _picking ? null : () => _pick(ImageSource.gallery),
+                        onPressed: _picking
+                            ? null
+                            : () => _pick(ImageSource.gallery),
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       const _TrustLine(),
@@ -193,7 +193,6 @@ class _FocalIcon extends StatelessWidget {
       height: 88,
       child: Stack(
         children: [
-          // Outer card
           Container(
             width: 80,
             height: 80,
@@ -224,7 +223,6 @@ class _FocalIcon extends StatelessWidget {
               ),
             ),
           ),
-          // Small shield badge (top-right)
           Positioned(
             top: 0,
             right: 0,

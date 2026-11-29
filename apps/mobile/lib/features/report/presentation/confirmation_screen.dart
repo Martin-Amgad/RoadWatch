@@ -8,7 +8,8 @@ import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/copyable_id_chip.dart';
 import '../../../core/widgets/severity_chip.dart';
 import '../../../providers.dart';
-import '../presentation/report_draft_controller.dart';
+import '../domain/report_models.dart' show Severity;
+import 'report_draft_controller.dart';
 
 /// Final screen after a successful submission.
 ///
@@ -22,33 +23,28 @@ class ConfirmationScreen extends ConsumerWidget {
   static const path = '/confirmation';
 
   void _onReportAnother(BuildContext context, WidgetRef ref) {
-    // TODO(api): replace with the real reset method on the controller.
-    // e.g. ref.read(reportDraftProvider.notifier).reset();
-    ref.invalidate(reportDraftProvider);
+    // Navigate first so the router guard doesn't block the departure,
+    // then clear the draft.
     context.go('/');
+    ref.read(reportDraftProvider.notifier).reset();
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final draft = ref.watch(reportDraftProvider);
 
-    // TODO(api): replace with real field names on ReportDraftState.
-    // Expecting after a successful submit:
-    //   - submission.valueOrNull?.reportId
-    //   - submission.valueOrNull?.severity
-    //   - analysis.valueOrNull?.detections.first.category
-    final submission = draft.submission.valueOrNull;
+    final submission = draft.submission?.valueOrNull;
     final reportId = submission?.reportId ?? '—';
-    final severity = submission?.severity ?? draft.analysis.valueOrNull?.severity;
-    final category =
-        draft.analysis.valueOrNull?.detections?.isNotEmpty == true
-            ? draft.analysis.valueOrNull!.detections!.first.category
-            : '—';
+    final severity =
+        submission?.severity ?? draft.analysis.valueOrNull?.severity;
+    final analysisValue = draft.analysis.valueOrNull;
+    final category = (analysisValue?.detections.isNotEmpty ?? false)
+        ? analysisValue!.detections.first.category
+        : '—';
 
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: const AppHeader(
-        // Leading intentionally empty per Global block — trailing toggle only.
         leading: SizedBox(width: 0),
       ),
       body: SafeArea(
@@ -93,7 +89,10 @@ class ConfirmationScreen extends ConsumerWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.md,
               ),
               child: SizedBox(
                 width: double.infinity,
@@ -118,19 +117,16 @@ class ConfirmationScreen extends ConsumerWidget {
     );
   }
 
-  SeverityLevel _mapSeverity(dynamic severity) {
-    // TODO(api): map your domain Severity enum → SeverityLevel.
-    switch ('$severity'.toLowerCase()) {
-      case 'severity.high':
-      case 'high':
+  SeverityLevel _mapSeverity(Severity? severity) {
+    switch (severity) {
+      case Severity.high:
         return SeverityLevel.high;
-      case 'severity.medium':
-      case 'medium':
+      case Severity.medium:
         return SeverityLevel.medium;
-      case 'severity.low':
-      case 'low':
+      case Severity.low:
         return SeverityLevel.low;
-      default:
+      case Severity.none:
+      case null:
         return SeverityLevel.none;
     }
   }
