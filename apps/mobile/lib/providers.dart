@@ -17,7 +17,7 @@ final reportRepositoryProvider = Provider<ReportRepository>((ref) {
   if (AppConfig.useMock) {
     // Change the scenario here to test UI states, e.g.
     // MockReportRepository(scenario: MockScenario.analysisExpiredOnce)
-    return MockReportRepository();
+    return MockReportRepository(scenario: MockScenario.analysisExpiredOnce);
   }
   return ApiReportRepository(ref.watch(dioProvider));
 });

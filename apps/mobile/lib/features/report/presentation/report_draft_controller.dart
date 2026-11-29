@@ -123,7 +123,7 @@ class ReportDraftController extends Notifier<ReportDraftState> {
 
   void setNotes(String value) => state = state.copyWith(notes: value);
 
-  Future<void> submit() async {
+  Future<void> submit({bool allowRecovery = true}) async {
     final current = state;
     final location = current.location;
     final analysis = current.analysis?.value;
@@ -145,8 +145,14 @@ class ReportDraftController extends Notifier<ReportDraftState> {
             ),
           );
       state = state.copyWith(submission: AsyncValue.data(result));
-    } on AnalysisExpiredException {
+    } on AnalysisExpiredException catch (e, st) {
+      if (!allowRecovery) {
+        // Second expiry in a row: stop and show the error instead of looping.
+        state = state.copyWith(submission: AsyncValue.error(e, st));
+        return;
+      }
       await _refreshExpiredAnalysis();
+      await submit(allowRecovery: false); // exactly one automatic retry
     } catch (e, st) {
       state = state.copyWith(
         submission: AsyncValue.error(_asAppException(e), st),
