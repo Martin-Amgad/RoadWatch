@@ -101,6 +101,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     );
 
     return Scaffold(
+<<<<<<< HEAD
       backgroundColor: AppColors.surface,
       appBar: AppHeader(
         leading: IconButton(
@@ -108,6 +109,57 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           icon: const Icon(Icons.arrow_back,
               color: AppColors.onSurface, size: 22),
           tooltip: 'Go back',
+=======
+      appBar: AppBar(title: const Text('Review report')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (draft.image != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.file(
+                  draft.image!,
+                  height: 240,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            const SizedBox(height: 16),
+            _AnalysisSection(draft: draft, controller: controller),
+            const SizedBox(height: 16),
+            _LocationTile(draft: draft, controller: controller, ref: ref),
+            const SizedBox(height: 16),
+            TextFormField(
+              initialValue: draft.notes,
+              onChanged: controller.setNotes,
+              maxLines: 3,
+              maxLength: 500,
+              decoration: const InputDecoration(labelText: 'Notes (optional)'),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: draft.canSubmit ? controller.submit : null,
+              child: submitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Submit report'),
+            ),
+            if (!draft.canSubmit && draft.submission == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  !draft.hasLocation
+                      ? 'A location is required to submit.'
+                      : 'Waiting for the AI analysis.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+          ],
+>>>>>>> 73ab4709fdb34c87366fcbc12c19d10739e46fa3
         ),
         trailing: _ReviewTitle(),
       ),
