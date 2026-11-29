@@ -1,8 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/location_service.dart'
+    show
+        LocationFound,
+        LocationResult;
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/ai_result_card.dart';
 import '../../../core/widgets/app_header.dart';
@@ -12,7 +14,8 @@ import '../../../core/widgets/photo_preview.dart';
 import '../../../core/widgets/severity_chip.dart';
 import '../../../core/widgets/sticky_action_bar.dart';
 import '../../../providers.dart';
-import '../presentation/report_draft_controller.dart';
+import '../domain/report_models.dart' show AnalysisResult, Severity;
+import 'report_draft_controller.dart';
 
 /// Review screen — one widget, six visual states driven by
 /// [ReportDraftState]. Global block authority: no footer bar,
@@ -32,8 +35,6 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   @override
   void initState() {
     super.initState();
-    // Seed the field with the current draft notes.
-    // TODO(api): replace `notes` with the real field name from ReportDraftState.
     final notes = ref.read(reportDraftProvider).notes ?? '';
     _noteCtrl = TextEditingController(text: notes);
   }
@@ -47,33 +48,31 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   // ─── Actions ───────────────────────────────────────────────────────────
 
   void _onRetake() {
-    // TODO(api): call controller's retake / pickPhoto again.
-    // e.g. ref.read(reportDraftProvider.notifier).retake();
+    ref.read(reportDraftProvider.notifier).pickPhoto();
   }
 
   void _onRetryAnalysis() {
-    // TODO(api): ref.read(reportDraftProvider.notifier).retryAnalysis();
+    ref.read(reportDraftProvider.notifier).retryAnalysis();
   }
 
   void _onChooseAnother() {
-    // TODO(api): open gallery picker again — controller method.
+    ref.read(reportDraftProvider.notifier).pickPhoto();
   }
 
   void _onRetryLocation() {
-    // TODO(api): ref.read(reportDraftProvider.notifier).retryLocation();
+    ref.read(reportDraftProvider.notifier).retryLocation();
   }
 
   void _onOpenSettings() {
-    // TODO(api): ref.read(reportDraftProvider.notifier).openLocationSettings();
-    // Or Geolocator.openAppSettings() / openLocationSettings().
+    ref.read(reportDraftProvider.notifier).openLocationSettings();
   }
 
   void _onSubmit() {
     final notes = _noteCtrl.text.trim();
-    // TODO(api): replace with real method signature.
-    // e.g. ref.read(reportDraftProvider.notifier)
-    //        .submit(notes: notes.isEmpty ? null : notes);
-    // NOTE: we do NOT navigate here — router guard + controller handle it.
+    ref
+        .read(reportDraftProvider.notifier)
+        .setNotes(notes.isEmpty ? null : notes);
+    ref.read(reportDraftProvider.notifier).submit();
   }
 
   // ─── Build ─────────────────────────────────────────────────────────────
@@ -82,13 +81,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   Widget build(BuildContext context) {
     final draft = ref.watch(reportDraftProvider);
 
-    // Derive the visual state from existing state fields.
-    // TODO(api): replace `analysis`, `locationResult`, `submission`
-    // with the real field names in ReportDraftState.
     final analysis = draft.analysis;
-    final locationOk = draft.locationResult != null;
-    final locationError = !locationOk && draft.locationErrorMessage != null;
+    final locationOk = draft.location is LocationFound;
+    final locationError = !locationOk &&
+        draft.location is! LocationFound;
     final submission = draft.submission;
+    final submissionLoading = submission?.isLoading ?? false;
+    final submissionError = submission?.hasError ?? false;
 
     final state = _deriveState(
       analysisLoading: analysis.isLoading,
@@ -96,8 +95,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       analysisValue: analysis.valueOrNull,
       locationOk: locationOk,
       locationError: locationError,
-      submissionLoading: submission.isLoading,
-      submissionError: submission.hasError,
+      submissionLoading: submissionLoading,
+      submissionError: submissionError,
     );
 
     return Scaffold(
@@ -176,8 +175,8 @@ class _AnalysisSection extends StatelessWidget {
                   size: 18, color: AppColors.secondary),
               const SizedBox(width: 6),
               Expanded(
-                child: Text('Add a note (optional)',
-                    style: AppTextStyles.labelLg),
+                child:
+                    Text('Add a note (optional)', style: AppTextStyles.labelLg),
               ),
               ValueListenableBuilder<TextEditingValue>(
                 valueListenable: _noteCtrl,
@@ -214,9 +213,10 @@ class _AnalysisSection extends StatelessWidget {
               contentPadding: const EdgeInsets.all(12),
             ),
             style: AppTextStyles.bodyMd,
-            onChanged: (_) {
-              // TODO(api): persist notes into draft state as user types.
-              // ref.read(reportDraftProvider.notifier).setNotes(value);
+            onChanged: (value) {
+              ref.read(reportDraftProvider.notifier).setNotes(
+                    value.trim().isEmpty ? null : value,
+                  );
             },
           ),
         ],
@@ -229,12 +229,6 @@ class _AnalysisSection extends StatelessWidget {
   Widget _buildActionBar(_ReviewState state) {
     switch (state) {
       case _ReviewState.analyzing:
-        return const StickyActionBar(
-          label: 'Submit report',
-          onPressed: null,
-          helper: 'Waiting for the analysis',
-        );
-
       case _ReviewState.analysisError:
         return const StickyActionBar(
           label: 'Submit report',
@@ -284,7 +278,7 @@ class _AnalysisSection extends StatelessWidget {
   _ReviewState _deriveState({
     required bool analysisLoading,
     required bool analysisError,
-    required dynamic analysisValue,
+    required AnalysisResult? analysisValue,
     required bool locationOk,
     required bool locationError,
     required bool submissionLoading,
@@ -295,10 +289,7 @@ class _AnalysisSection extends StatelessWidget {
     if (analysisLoading) return _ReviewState.analyzing;
     if (analysisError) return _ReviewState.analysisError;
     if (locationError || !locationOk) return _ReviewState.locationBlocked;
-    // TODO(api): use `analysisValue.hasDetections` when the real field exists.
-    final hasDetections =
-        (analysisValue?.detections?.isNotEmpty ?? false) as bool;
-    return hasDetections
+    return (analysisValue?.hasDetections ?? false)
         ? _ReviewState.detected
         : _ReviewState.noDetection;
   }

@@ -62,8 +62,8 @@ class StickyActionBar extends StatelessWidget {
                 child: isLoading
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          SizedBox(
+                        children: [
+                          const SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
@@ -71,8 +71,8 @@ class StickyActionBar extends StatelessWidget {
                               color: Colors.white,
                             ),
                           ),
-                          SizedBox(width: 10),
-                          Text('Submitting report…'),
+                          const SizedBox(width: 10),
+                          Text(label),
                         ],
                       )
                     : Row(

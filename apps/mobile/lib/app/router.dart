@@ -19,6 +19,14 @@ class AppRoutes {
 final routerProvider = Provider<GoRouter>((ref) {
   final prefs = ref.read(sharedPreferencesProvider);
 
+  // Notify GoRouter to re-run redirect on draft / prefs changes.
+  ref.listen(reportDraftProvider, (_, __) {
+    ref.read(routerProvider).refresh();
+  });
+  ref.listen(sharedPreferencesProvider, (_, __) {
+    ref.read(routerProvider).refresh();
+  });
+
   return GoRouter(
     initialLocation: AppRoutes.home,
     redirect: (context, state) {

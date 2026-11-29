@@ -21,11 +21,14 @@ class AppColors {
 
   static const onSurface = Color(0xFF161C27);
   static const onSurfaceVariant = Color(0xFF414844);
-  static const outlineVariant = Color(0xFFC1C8C2);
 
   static const error = Color(0xFFBA1A1A);
   static const onError = Color(0xFFFFFFFF);
   static const errorContainer = Color(0xFFFFDAD6);
+  static const onErrorContainer = Color(0xFF93000A);
+
+  static const outline = Color(0xFF717973);
+  static const outlineVariant = Color(0xFFC1C8C2);
 }
 
 class AppRadii {

@@ -8,11 +8,14 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   const AppHeader({
     super.key,
     this.leading,
+    this.title,
     this.trailing,
     this.showLanguageToggle = true,
   });
 
   final Widget? leading;
+  /// Optional title shown immediately after [leading] (before the Spacer).
+  final Widget? title;
   final Widget? trailing;
   final bool showLanguageToggle;
 
@@ -30,10 +33,14 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
           height: 64,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: Row(
-              children: [
-                if (leading != null) leading!,
-                const Spacer(),
+                      child: Row(
+            children: [
+              if (leading != null) leading!,
+              if (title != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Flexible(child: title!),
+              ],
+              const Spacer(),
                 if (trailing != null) ...[
                   trailing!,
                   const SizedBox(width: AppSpacing.sm),
