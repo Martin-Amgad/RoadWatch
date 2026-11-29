@@ -1,52 +1,92 @@
-import 'dart:io';
+enum Severity {
+  none,
+  low,
+  medium,
+  high;
 
-/// Preliminary severity of the detected damage. `none` is the zero-detection case.
-enum Severity { none, low, medium, high }
+  static Severity fromApi(String? value) {
+    for (final s in Severity.values) {
+      if (s.name == value?.toLowerCase()) return s;
+    }
+    throw FormatException('Unknown severity: $value');
+  }
+}
 
-/// One damage detection returned by the AI.
 class Detection {
-  /// Human-readable damage category. The final naming (class codes vs labels)
-  /// is still to be agreed with Member 2 / the ML team.
-  final String category;
+  const Detection({required this.classId, required this.confidence, this.bbox});
 
-  /// Confidence from 0.0 to 1.0.
+  /// Raw API identifier, e.g. "longitudinal_crack".
+  final String classId;
   final double confidence;
 
-  const Detection({required this.category, required this.confidence});
+  /// [x_min, y_min, x_max, y_max] in pixels (not displayed yet).
+  final List<double>? bbox;
+
+  /// Display label, e.g. "Longitudinal crack".
+  String get category {
+    final spaced = classId.replaceAll('_', ' ');
+    return spaced.isEmpty
+        ? spaced
+        : spaced[0].toUpperCase() + spaced.substring(1);
+  }
+
+  factory Detection.fromJson(Map<String, dynamic> json) => Detection(
+    classId: json['class_name'] as String, // ASSUMPTION
+    confidence: (json['confidence'] as num).toDouble(),
+    bbox: (json['bbox'] as List?)?.map((e) => (e as num).toDouble()).toList(),
+  );
 }
 
-/// Result of analyzing a photo (shown before the user submits).
 class AnalysisResult {
+  const AnalysisResult({
+    required this.analysisId,
+    required this.detections,
+    required this.severity,
+    this.severityScore,
+  });
+
+  final String analysisId;
   final List<Detection> detections;
   final Severity severity;
+  final double? severityScore;
 
-  const AnalysisResult({required this.detections, required this.severity});
-
-  /// False means the zero-detection case: offer "retake" or "submit anyway".
   bool get hasDetections => detections.isNotEmpty;
+
+  factory AnalysisResult.fromJson(Map<String, dynamic> json) => AnalysisResult(
+    analysisId: json['analysis_id'] as String, // ASSUMPTION
+    detections: (json['detections'] as List)
+        .map((e) => Detection.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    severity: Severity.fromApi(json['severity_label'] as String?),
+    severityScore: (json['severity_score'] as num?)?.toDouble(),
+  );
 }
 
-/// Everything the user is submitting.
 class ReportSubmission {
-  final File image;
-  final double latitude;
-  final double longitude;
-  final String? notes;
-
   const ReportSubmission({
-    required this.image,
+    required this.analysisId,
     required this.latitude,
     required this.longitude,
     this.notes,
   });
+
+  final String analysisId; // replaces the File image
+  final double latitude;
+  final double longitude;
+  final String? notes;
 }
 
-/// Confirmation returned after a successful submit.
 class SubmittedReport {
-  final String reportId;
+  const SubmittedReport({required this.reportId, this.severity});
 
-  /// Final severity, if the backend returns one (open question for Member 2).
+  final String reportId;
   final Severity? severity;
 
-  const SubmittedReport({required this.reportId, this.severity});
+  factory SubmittedReport.fromJson(Map<String, dynamic> json) =>
+      SubmittedReport(
+        reportId: json['report_id'] as String, // ASSUMPTION
+        severity: json['severity_label'] == null
+            ? null
+            : Severity.fromApi(json['severity_label'] as String),
+      );
 }

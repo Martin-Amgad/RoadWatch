@@ -126,7 +126,10 @@ class ReportDraftController extends Notifier<ReportDraftState> {
   Future<void> submit() async {
     final current = state;
     final location = current.location;
-    if (!current.canSubmit || location is! LocationFound) return;
+    final analysis = current.analysis?.value;
+    if (!current.canSubmit || location is! LocationFound || analysis == null) {
+      return;
+    }
 
     state = current.copyWith(submission: const AsyncValue.loading());
     try {
@@ -135,18 +138,34 @@ class ReportDraftController extends Notifier<ReportDraftState> {
           .read(reportRepositoryProvider)
           .submit(
             ReportSubmission(
-              image: current.image!,
+              analysisId: analysis.analysisId,
               latitude: location.coordinates.latitude,
               longitude: location.coordinates.longitude,
               notes: notes.isEmpty ? null : notes,
             ),
           );
       state = state.copyWith(submission: AsyncValue.data(result));
+    } on AnalysisExpiredException {
+      await _refreshExpiredAnalysis();
     } catch (e, st) {
       state = state.copyWith(
         submission: AsyncValue.error(_asAppException(e), st),
       );
     }
+  }
+
+  /// The server forgot our analysis (24h window). Drop the stale analysis and
+  /// the failed submission, keep photo/notes/location, and analyze the same
+  /// photo again. The user then taps Submit once more with a fresh ID.
+  Future<void> _refreshExpiredAnalysis() async {
+    final s = state;
+    if (s.image == null) return; // draft was reset meanwhile
+    state = ReportDraftState(
+      image: s.image,
+      notes: s.notes,
+      location: s.location,
+    );
+    await analyze();
   }
 
   /// Call after the confirmation screen to start a new report.

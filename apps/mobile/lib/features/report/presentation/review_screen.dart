@@ -56,7 +56,7 @@ class ReviewScreen extends ConsumerWidget {
               initialValue: draft.notes,
               onChanged: controller.setNotes,
               maxLines: 3,
-              // TODO: add a maxLength once Member 2 confirms the notes limit.
+              maxLength: 500,
               decoration: const InputDecoration(labelText: 'Notes (optional)'),
             ),
             const SizedBox(height: 16),

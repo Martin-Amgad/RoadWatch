@@ -9,8 +9,8 @@ class ImagePickerService implements ImageSourceService {
 
   ImagePickerService([ImagePicker? picker]) : _picker = picker ?? ImagePicker();
 
-  // TODO(confirm with Member 2): upload size limits and accepted formats.
-  // Until then, downscale so photos are small enough to upload quickly.
+  // Server limits (contract.md ): max 10 MB, JPEG or PNG only, checked from
+  // file content. Downscaling to 1280 px at quality 85 stays well under that.
   static const double _maxDimension = 1280;
   static const int _quality = 85;
 
