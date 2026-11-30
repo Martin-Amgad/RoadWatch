@@ -1,0 +1,18 @@
+
+version: 1
+
+source_dataset: Attain_SMP_WS_V2.0
+
+severity_mapping:
+  pothole:
+    "Pothole - Low": low
+    "Pothole - High": medium
+
+unmapped_labels:
+  - medium
+  - high
+
+notes:
+  - "Attain Low potholes are mapped to RoadWatch Low."
+  - "Attain High potholes are mapped to RoadWatch Medium."
+  - "RoadWatch High requires additional manually reviewed examples."

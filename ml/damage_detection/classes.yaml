@@ -42,12 +42,14 @@ classes:
 
   - id: 5
     source_code: M02
-    name: sewer_overflow
+    name: drainage_issues
     domain: water_sewer
-    description: Standing sewage, burst pipe flooding, or overflowing storm drains.
+    description: Drainage-related municipal problems, including open drainage channels,
+      exposed or damaged drain openings, overflowing drains, and sewage overflow.
 
   - id: 6
     source_code: M03
     name: damaged_infrastructure
     domain: infrastructure
-    description: Broken streetlights, fallen signs, exposed wiring, or damaged barriers.
+    description: Damaged or defective non-drainage municipal infrastructure,
+      including broken streetlights, fallen signs, exposed wiring, and damaged barriers.  
