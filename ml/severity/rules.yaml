@@ -1,0 +1,20 @@
+# Initial team judgments, not engineering standards (provisional until reviewed).
+# score = category_weight * area_factor * confidence   (range 0.0 to 1.0)
+
+category_weights:
+  pothole: 1.0
+  alligator_crack: 0.9
+  transverse_crack: 0.6
+  longitudinal_crack: 0.5
+
+# area_fraction = bounding box area / image area.
+# The first band whose upper limit is above area_fraction applies.
+area_bands:
+  - { below: 0.05, factor: 0.5 }
+  - { below: 0.15, factor: 0.75 }
+largest_area_factor: 1.0
+
+# A score equal to a threshold belongs to the higher label.
+label_thresholds:
+  high: 0.55
+  medium: 0.30
