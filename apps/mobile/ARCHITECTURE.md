@@ -4,7 +4,7 @@
 
 RoadWatch Mobile is a Flutter application for citizens to submit road-damage reports. It captures a photo, asks the RoadWatch API to analyze it, gets the device's location, shows the preliminary AI result, and submits a report using the server-issued analysis ID.
 
-The mobile app now has a real HTTP repository, `ApiReportRepository`, and a configurable mock repository. The default configuration still uses the mock (`USE_MOCK=true`), currently with a scenario that exercises the expired-analysis recovery path. With `USE_MOCK=false`, the app uses the API repository. The backend routes, API schemas, database migrations, and cleanup script are also present in the repository. The API's PostgreSQL and Supabase adapters are implemented, but the backend README says these production adapters have not been verified against live services.
+The mobile app has a real HTTP repository, `ApiReportRepository`, and configurable mock services. The default configuration uses the API (`USE_MOCK=false`); setting `USE_MOCK=true` selects the successful mock report scenario and mock location. The backend routes, API schemas, database migrations, and cleanup script are also present. The API's PostgreSQL and Supabase adapters are implemented, but the backend README says these production adapters have not been verified against live services.
 
 The intended ownership boundary is:
 
@@ -30,19 +30,20 @@ Primary shared references are the [API contract](../../docs/api/contract.md), [g
 | Technology                           | Responsibility                                                                                    |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | Flutter / Dart                       | Mobile UI and application code. Android is the configured/demo platform.                          |
-| `material_ui`                        | Material-style UI components.                                                                     |
-| `flutter_riverpod`                   | Dependency injection and report draft state management.                                           |
+| `material_ui`                        | Flutter Material UI primitives used by the app's custom components.                                |
+| `flutter_riverpod`                   | Dependency injection, report draft state, and language state management.                           |
 | `go_router`                          | App navigation and route guards.                                                                  |
 | Dio                                  | HTTP requests to the versioned API, multipart upload, JSON requests and error handling.           |
 | `image_picker`                       | Camera/gallery image selection and client-side resize/compression.                                |
 | `geolocator`                         | Device location permissions, current location, and settings links.                                |
-| `shared_preferences`                 | Persists whether the privacy notice was accepted.                                                 |
+| `shared_preferences`                 | Persists privacy acceptance and the selected language.                                              |
+| App language / `AppStrings`           | Provides English and Arabic copy, persisted language selection, and RTL layout for Arabic.          |
 | FastAPI / Pydantic                   | Backend routes, request validation, and response schemas.                                         |
 | PostgreSQL / PostGIS                 | Durable report and analysis metadata, coordinates, and spatial indexing.                          |
 | Supabase Storage                     | Private object storage for pending and submitted photos.                                          |
 | YOLO / severity / clustering modules | Backend-owned detection, severity scoring, and geographic clustering, bound through API adapters. |
 
-The mobile package manifest is [pubspec.yaml](pubspec.yaml), with a Dart SDK constraint of `^3.13.4`. It declares `PlusJakartaSans` and `Inter` font files under `assets/fonts`; no `assets` directory was found during this inspection, so verify those assets are available in a clean checkout/build.
+The mobile package manifest is [pubspec.yaml](pubspec.yaml), with a Dart SDK constraint of `^3.13.4`. It declares `PlusJakartaSans` and `Inter` font files under `assets/fonts`; those files are not present in the current workspace, so the font declarations need to be verified against a clean build.
 
 ## 3. Project Structure
 
@@ -52,15 +53,19 @@ Relevant source files and their responsibilities:
 apps/mobile/
 ├── lib/
 │   ├── main.dart                         # Entry point and SharedPreferences setup
-│   ├── providers.dart                    # API/mock repository and device service wiring
+│   ├── providers.dart                    # API/mock, device service, preference and language wiring
+│   ├── app/
+│   │   ├── app.dart                      # MaterialApp, theme and text direction
+│   │   ├── config.dart                   # Compile-time API/mock configuration
+│   │   └── router.dart                   # Privacy and draft route guards
 │   ├── core/
 │   │   ├── errors/                       # AppException types and UI messages
 │   │   ├── network/                      # Dio construction and API error mapping
 │   │   ├── services/                     # Camera/gallery and location abstractions
 │   │   ├── theme/
 │   │   │   └── app_tokens.dart           # Design tokens (AppColors/AppSpacing/etc.)
-│   │   ├── storage/                      # Privacy acceptance preference
-│   │   ├── strings/                      # Fixed copy and description length constant
+│   │   ├── storage/                      # Privacy acceptance and language preferences
+│   │   ├── strings/                      # English/Arabic copy and description length constant
 │   │   └── widgets/                      # Shared presentation widgets
 │   │       #   app_header, language_toggle, primary_button, secondary_button,
 │   │       #   severity_chip, ai_disclaimer, photo_preview, location_row,
@@ -116,11 +121,14 @@ flowchart TD
   Draft --> Image["ImagePickerService"]
   Draft --> GPS["GeolocatorLocationService"]
   Router --> Prefs["SharedPreferences<br/>privacyAccepted"]
+  UI --> Strings["AppStrings<br/>English / Arabic"]
+  Strings --> Language["languageProvider"]
+  Language --> Prefs
 ```
 
-**State management:** `reportDraftProvider` is a `NotifierProvider`. `ReportDraftState` stores the selected image, location state, analysis/submission `AsyncValue`s, notes, and picker status. This draft is in process memory; only privacy acceptance is persisted locally.
+**State management:** `reportDraftProvider` and `languageProvider` are Riverpod `NotifierProvider`s. `ReportDraftState` stores the selected image, location state, analysis and submission state, description text, and picker status. The report draft is in process memory; privacy acceptance and the selected language are persisted locally.
 
-**Navigation:** `GoRouter` uses `/privacy`, `/`, `/review`, and `/confirmation`. It redirects first-launch users to privacy until `privacy_accepted` is true, prevents review without a selected image, and prevents confirmation without a successful submission result.
+**Navigation:** `GoRouter` uses `/privacy`, `/`, `/review`, and `/confirmation`. It redirects first-launch users to privacy until `privacy_accepted` is true, prevents review without a selected image, and prevents confirmation without a successful submission result. The app supports English and Arabic; selecting Arabic sets RTL text direction, and the language choice is saved.
 
 **HTTP setup:** `dioProvider` builds one Dio instance through `createDio()`. The client uses `AppConfig.apiUrl`, JSON `Accept`, configured connection/send/receive timeouts, and a debug-only interceptor that does not log request or response bodies.
 
@@ -130,18 +138,18 @@ flowchart TD
 
 1. `main()` in [lib/main.dart](lib/main.dart) initializes Flutter bindings and obtains `SharedPreferences`.
 2. It overrides `sharedPreferencesProvider` inside `ProviderScope`.
-3. `RoadWatchApp` creates the themed `MaterialApp.router`.
+3. `RoadWatchApp` creates the themed `MaterialApp.router` and sets text direction from the persisted language preference.
 4. `routerProvider` checks the privacy preference and redirects to the notice if it has not been accepted.
-5. `providers.dart` chooses a report repository based on the compile-time `USE_MOCK` flag.
+5. `providers.dart` selects the real API repository and device location service by default; `USE_MOCK=true` selects mock report and location services.
 
 ### Citizen reporting workflow
 
 1. **Home:** `HomeScreen` offers camera and gallery choices and explains the citizen reporting process.
 2. **Pick photo:** `ImagePickerService` requests a maximum dimension of 1280 pixels and image quality 85. The selected file remains local to the app.
-3. **Start analysis and GPS lookup:** `ReportDraftController.pickPhoto()` resets most of the draft while keeping notes and last location, then starts analysis and location lookup in parallel. The screen navigates to review as soon as the photo is selected.
+3. **Start analysis and GPS lookup:** `ReportDraftController.pickPhoto()` resets the draft while preserving the current description, then starts analysis and location lookup in parallel. The screen navigates to review as soon as the photo is selected.
 4. **Analyze:** `ApiReportRepository.analyze()` uploads multipart field `image` to `/analyze`. The app decodes `analysis_id`, detections, severity label, and score.
 5. **Review:** `ReviewScreen` displays the image, detections/confidence, severity, location state, and optional notes. The notes field is capped at 500 characters. A no-detection response allows retaking or submitting anyway.
-6. **Submit:** the controller submits the analysis ID, coordinates, and trimmed optional notes. `ApiReportRepository` maps `notes` to the contract field `description`. The API returns a report ID and result.
+6. **Submit:** the controller submits the analysis ID, coordinates, and trimmed optional description. Blank descriptions are omitted from the JSON request.
 7. **Expired analysis recovery:** if submission receives `analysis_not_found` or `analysis_expired`, the controller analyzes the same photo again and automatically retries submission once. A second expiry is surfaced as an error rather than retried indefinitely.
 8. **Confirmation:** on success, the app displays the returned report ID and severity. “Report another problem” resets the in-memory draft.
 
@@ -182,11 +190,12 @@ sequenceDiagram
 | Privacy notice and remembered acceptance           | **Implemented** using one SharedPreferences boolean.                                                                                                                         |
 | Camera/gallery and resize request                  | **Implemented** through `image_picker`. File type and actual size are validated by the backend, not guaranteed by the client.                                                |
 | Device GPS, permission states and settings actions | **Implemented** through `geolocator`; location is required to submit.                                                                                                        |
-| Real API analysis and report submission            | **Implemented in client source** through Dio and `ApiReportRepository`; default runtime is still mock unless `USE_MOCK=false`.                                               |
-| Mock API scenarios                                 | **Implemented** for success, no detections, timeout, no connection, bad image, server error and one-time expired analysis. Provider currently chooses `analysisExpiredOnce`. |
+| Real API analysis and report submission            | **Implemented and selected by default** through Dio and `ApiReportRepository`; `USE_MOCK=true` opts into mock services.                                                     |
+| Mock report scenarios                              | **Implemented** for success, no detections, analysis timeout, bad image, submit failure and one-time expired analysis. The default mock scenario is success.               |
+| English/Arabic language toggle                     | **Implemented** with persisted language selection and RTL layout for Arabic.                                                                                             |
 | Local report history/offline queue                 | **Not implemented.** The current report draft is ephemeral.                                                                                                                  |
 | Citizen login / “my reports”                       | **Not implemented and not in the MVP scope.**                                                                                                                                |
-| Mobile-specific end-to-end/widget tests            | **Incomplete.** `test/widget_test.dart` remains the starter counter test. Backend tests exist separately.                                                                    |
+| Mobile-specific automated tests                    | **Not present** in the current mobile package. Backend tests exist separately.                                                                                             |
 
 ## 6. Data Models and Data Flow
 
@@ -197,12 +206,12 @@ Defined in [report_models.dart](lib/features/report/domain/report_models.dart):
 | Model              | Contents and role                                                                                                                        |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `Severity`         | Enum `none`, `low`, `medium`, `high`; `fromApi` accepts case-insensitive API labels.                                                     |
-| `Detection`        | `classId` from API `class_name`, `confidence`, optional `bbox`; `category` converts snake_case to a basic title-case display string.     |
-| `AnalysisResult`   | `analysisId`, detection list, severity, optional `severityScore`; derives `hasDetections`.                                               |
-| `ReportSubmission` | `analysisId`, latitude, longitude, optional `notes`. It no longer carries the image because the image was uploaded in the analysis step. |
-| `SubmittedReport`  | `reportId` and optional severity decoded from the response.                                                                              |
+| `Detection`        | `classId` from API `class_name`, `confidence`, and optional `bbox`.                                                                        |
+| `AnalysisResult`   | `analysisId`, primary `damageCategory` and `confidence`, detections, severity and score; derives `hasDetections`.                           |
+| `ReportSubmission` | `analysisId`, coordinates and optional `description`. It does not carry the image because the image was uploaded in the analysis step.       |
+| `SubmittedReport`  | `reportId`, nullable `damageCategory` and severity decoded from the response.                                                               |
 
-`ReportDraftState` also includes the local `File`, `LocationResult`, analysis/submission async state, current notes, and picker-failure state. `Coordinates` is a pair of decimal-degree latitude and longitude values. The location abstraction enumerates found, services-disabled, permission-denied, permanently-blocked, and unavailable states.
+`ReportDraftState` also includes the local `File`, `LocationResult`, analysis phase/result/error, submission state/error, current notes, and picker-failure state. `Coordinates` is a pair of decimal-degree latitude and longitude values. The location abstraction enumerates found, services-disabled, denied, permanently denied, checking, and unavailable states.
 
 ### API-to-mobile field mapping
 
@@ -210,16 +219,17 @@ Defined in [report_models.dart](lib/features/report/domain/report_models.dart):
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `analysis_id`                            | `AnalysisResult.analysisId`, then `ReportSubmission.analysisId`                                                    |
 | `class_name`                             | `Detection.classId`                                                                                                |
-| `confidence`                             | `Detection.confidence`                                                                                             |
+| `detections[].confidence`                | `Detection.confidence`                                                                                             |
 | `bbox`                                   | Optional `Detection.bbox` as numeric list                                                                          |
 | `severity_label`                         | `Severity` enum                                                                                                    |
-| `severity_score`                         | Optional `AnalysisResult.severityScore`; not shown in the current screen                                           |
-| `description`                            | `ReportSubmission.notes` (trimmed, blank becomes `null`)                                                           |
+| `confidence` (analysis response)         | `AnalysisResult.confidence`, displayed in the review screen                                                        |
+| `severity_score`                         | `AnalysisResult.severityScore`; retained but not shown in the current screen                                       |
+| `description`                            | `ReportSubmission.description` (trimmed; blank omitted from the request)                                            |
 | `report_id`                              | `SubmittedReport.reportId`                                                                                         |
-| `damage_category`, analysis `confidence` | Present in API response but currently not retained by `AnalysisResult`; current UI displays each detection instead |
+| `damage_category`                        | Retained for analysis and report results, and displayed in review/confirmation                                     |
 | `status`, `cluster_id`, `created_at`     | Returned by report create but not currently retained or displayed by the mobile model                              |
 
-Parsing is performed in model `fromJson` factories. Unknown severity labels throw `FormatException`; the API repository translates JSON `FormatException` and `TypeError` into `InvalidResponseException`. The client does not calculate detection, severity, or cluster values.
+Parsing is performed in model `fromJson` factories. Unknown severity labels throw `FormatException`; the API repository converts JSON `FormatException` and `TypeError` into an `AppException` with kind `invalidResponse`. The client does not calculate detection, severity, or cluster values.
 
 ```mermaid
 flowchart LR
@@ -227,7 +237,7 @@ flowchart LR
   Analyze -->|"JSON: analysis_id, detections, severity"| DecodeA["AnalysisResult.fromJson"]
   DecodeA --> Draft["Riverpod report draft"]
   GPS["LocationResult"] --> Draft
-  Notes["Optional notes"] --> Draft
+  Description["Optional description"] --> Draft
   Draft -->|"analysis_id, coordinates, description"| Submit["POST /reports"]
   Submit -->|"JSON: report_id and summary"| DecodeR["SubmittedReport.fromJson"]
   DecodeR --> Confirm["Confirmation screen"]
@@ -236,9 +246,9 @@ flowchart LR
 ### Validation and persistence
 
 - The app requests resizing/compression (1280 px maximum dimension, quality 85), but the API independently checks file content, accepts JPEG/PNG only, and enforces 10 MiB maximum size.
-- Notes are limited in the review field to 500 characters. Submission trims whitespace and sends blank values as `null`.
+- The description field is limited to 500 characters. Submission trims whitespace and omits a blank description from the JSON payload.
 - The API validates latitude in `[-90, 90]` and longitude in `[-180, 180]`; report JSON uses named coordinates.
-- Only `privacy_accepted` is persisted locally. Selected image path, analysis ID/result, location, and notes are in-memory draft state. The server persists report data and image storage references.
+- `privacy_accepted` and `language_code` are persisted locally. Selected image path, analysis ID/result, location, and description are in-memory draft state. The server persists report data and image storage references.
 
 ## 7. Backend Integration Expectations
 
@@ -264,16 +274,15 @@ Staff-only routes (`GET /reports`, `GET /reports/{report_id}`, `PATCH /reports/{
 - `adapters/storage.py` integrates with Supabase Storage. Staff image URLs are signed for one hour.
 - ML adapters call `ml.damage_detection.detect`, `ml.severity.severity`, and `ml.clustering.cluster`; the model is warmed at API startup.
 
-The API error body is `{ "error": { "code": "...", "message": "..." } }`. The mobile error mapper recognizes image validation, coordinate, description length, analysis-not-found/expired, and general invalid/internal request codes. Timeouts and connection failures are mapped separately. Other codes fall back to `ServerException`.
+The API error body is `{ "error": { "code": "...", "message": "..." } }`. The mobile error mapper recognizes image validation, coordinate, description length, and analysis-not-found/expired codes. Timeouts and connection failures are mapped separately; unrecognized codes, including other request/server errors, use the generic server error.
 
 ### Contract alignment and known gaps
 
 - The current mobile request field `image` and JSON fields `analysis_id`, `latitude`, `longitude`, and `description` match the API contract.
-- `ApiReportRepository` comments still mark `image`, `class_name`, `analysis_id`, and `report_id` as assumptions, but those names are specified in the current API contract and OpenAPI schema.
-- The mobile data model currently drops API primary `damage_category` and primary detection `confidence` from analysis, and drops `status`, `cluster_id`, and `created_at` from the create-report response. These are not needed for current UI behavior but may be worth retaining if future mobile screens need them.
-- `FixedStrings` and `kMaxDescriptionLength` are declared in `core/strings/fixed_strings.dart`; source search did not find their use in screens. The review UI has its own 500-character limit, but the fixed shared no-detection, retry, location, and disclaimer strings are not wired into the visible widgets.
-- `ReviewScreen` currently displays its own “No road damage detected” and retry text rather than the fixed shared copy. The user can submit anyway because the submit action remains available after successful zero-detection analysis.
-- The Dio mapper supports contract error codes used in the public submission flow, but does not have dedicated mobile cases for all staff-only codes. This does not block the current public citizen flow.
+- The mobile data model retains analysis `damage_category` and primary `confidence`, and retains report `damage_category` and `severity_label`. It does not retain create-response `status`, `cluster_id`, or `created_at`.
+- `AppStrings` supplies the English/Arabic UI copy, including the no-detection, location, and preliminary-result wording; `kMaxDescriptionLength` is used by the description field.
+- Successful no-detection analyses still allow submission, and the submit button is labeled “Submit anyway.”
+- The Dio mapper does not handle every contract error code explicitly; unrecognized codes fall back to a generic server error. This does not affect the current public happy path.
 - A `400` status is not explicitly treated as a validation error in the mapper; the API currently uses its documented 413/415/422/404/410 codes for the corresponding public validations.
 
 ### Configuration and authentication
@@ -284,10 +293,10 @@ Mobile compile-time configuration in [config.dart](lib/app/config.dart):
 | ------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `API_BASE_URL`     | `http://10.0.2.2:8000` | API origin; `10.0.2.2` reaches the host machine from the Android emulator. A physical device requires a reachable host. |
 | `API_VERSION_PATH` | `/api/v1`              | API path prefix.                                                                                                        |
-| `USE_MOCK`         | `true`                 | Chooses mock or real report repository.                                                                                 |
+| `USE_MOCK`         | `false`                | Chooses mock report and location services when true; otherwise uses the API and device location services.               |
 | `AUTHORITY_NAME`   | `Municipal Services`   | Home-screen authority label.                                                                                            |
 
-Timeouts are 35 seconds to connect, 35 seconds to send, and 65 seconds to receive. Run with e.g. `flutter run --dart-define=USE_MOCK=false --dart-define=API_BASE_URL=https://<api-host>`. The app manifest declares Android Internet and location permissions; the debug manifest enables cleartext for local development. Use HTTPS for deployed environments.
+Timeouts are 35 seconds to connect, 35 seconds to send, and 65 seconds to receive. Run with e.g. `flutter run --dart-define=API_BASE_URL=https://<api-host>`; to use the mock services, pass `--dart-define=USE_MOCK=true`. The app manifest declares Android Internet and location permissions; the debug manifest enables cleartext for local development. Use HTTPS for deployed environments.
 
 Backend configuration is separate and comes from environment variables: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET`, `STAFF_API_KEY`, `DASHBOARD_ORIGIN`, and optional `MODEL_VERSION`. The backend `.env.example` contains placeholders. These secrets belong only on the backend, never in the mobile binary. Citizens use public endpoints without authentication; staff requests require `X-API-Key`.
 
@@ -324,27 +333,24 @@ The current MVP does not require `reporter_ref`, a `staff_users` table, or a mob
 - The mobile API repository and API contract agree on the two-step analysis then submission flow.
 - The FastAPI route/service/schema layers and PostgreSQL/Supabase adapters are implemented.
 - Migrations describe the `analyses` and `reports` tables and indexes.
-- API tests and mobile mock scenarios cover important application behaviors; the Flutter widget test itself is still a starter counter test.
+- API tests and mobile mock scenarios cover important behaviors; the mobile package currently has no automated test files.
 
 ### Remaining work / caveats
 
-1. **Default execution remains mocked:** `USE_MOCK` defaults to true, and `providers.dart` currently selects `MockScenario.analysisExpiredOnce`. A production-like integration run must explicitly set `USE_MOCK=false` and a reachable API base URL.
-2. **External service verification:** backend README notes that Postgres and Supabase adapters have not been fully verified against live services. Apply migrations, create the private bucket, configure environment variables, and run the documented upload/create/list checks.
-3. **Cleanup scheduling:** cleanup logic exists, but automation/scheduling is not shown in the repository. Configure a scheduled task or equivalent for the 24-hour retention rule.
-4. **Mobile UI strings:** shared fixed strings exist but are not consumed by widgets; visible no-detection and location wording can diverge from vocabulary requirements.
-5. **Incomplete response retention:** mobile models ignore some valid response fields (primary detection fields, report timestamps/status/cluster). Add them only if mobile behavior requires them.
-6. **Mobile tests:** replace or supplement the generated counter test with tests for route guards, analysis/submission, no detections, location blocking, and expired-analysis recovery.
-7. **Asset check:** `pubspec.yaml` refers to local font assets, but no `apps/mobile/assets` directory appeared in the source listing. Confirm these assets exist or remove/update declarations to ensure reproducible builds.
-8. **Deployment settings:** use a production HTTPS URL and verify timeout values against the chosen host's cold starts and inference latency. Never ship service-role database or Supabase keys in the app.
+1. **External service verification:** backend README notes that Postgres and Supabase adapters have not been fully verified against live services. Apply migrations, create the private bucket, configure environment variables, and run the documented upload/create/list checks.
+2. **Cleanup scheduling:** cleanup logic exists, but automation/scheduling is not shown in the repository. Configure a scheduled task or equivalent for the 24-hour retention rule.
+3. **Mobile tests:** there are no automated test files in the mobile package. Add focused tests for route guards, analysis/submission, no detections, location blocking, and expired-analysis recovery.
+4. **Font assets:** `pubspec.yaml` refers to local font files that are absent from the current workspace. Confirm they are available in the intended build environment or update the declarations.
+5. **Deployment settings:** use a production HTTPS URL and verify timeout values against the chosen host's cold starts and inference latency. Never ship service-role database or Supabase keys in the app.
 
 ## 10. Recommended Integration Steps
 
-1. Configure and run the app with `USE_MOCK=false` and the correct `API_BASE_URL`; confirm the Android emulator/device can reach `GET /api/v1/health`.
+1. Configure and run the app with the correct `API_BASE_URL` (the real API is the default); confirm the Android emulator/device can reach `GET /api/v1/health`.
 2. Apply the SQL migrations and create the private Supabase bucket using backend configuration. Verify storage upload, move, signed URL, and deletion against the live project.
 3. Exercise the end-to-end citizen flow: multipart analysis, display detections, collect GPS and description, create report, and verify persisted report and image path.
 4. Test failure and recovery cases: 10 MiB limit, unsupported/corrupt image, invalid coordinates, description over 500 characters, unavailable location, network timeout, expired/unknown analysis, and one-time re-analysis/retry.
 5. Schedule `scripts/cleanup_pending.py --apply` at a controlled cadence after validating its dry-run output and credentials.
-6. Align screen text to the shared vocabulary and either wire `FixedStrings` into widgets or remove the unused constants. Add focused Flutter tests for the actual report behavior.
+6. Add focused Flutter tests for the actual report behavior and verify that the declared font assets are available in the build environment.
 7. Verify deployment uses HTTPS, backend-only secrets, correct staff/dashboard CORS origin, and operational latency compatible with the mobile timeouts.
 
-The mobile app is now wired for the intended API contract: it uploads the image once for analysis, carries the returned `analysis_id` through submission, and never writes directly to the database. Remaining integration risk is primarily live infrastructure verification, operational cleanup scheduling, and final UI/test polish.
+The mobile app is wired for the intended API contract: it uploads the image once for analysis, carries the returned `analysis_id` through submission, supports English and Arabic, and never writes directly to the database. Remaining integration risks are live infrastructure verification, operational cleanup scheduling, missing font assets in this workspace, and the absence of mobile automated tests.
