@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
-import '../../../core/strings/fixed_strings.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/ai_disclaimer_banner.dart';
 import '../../../core/widgets/app_card.dart';
