@@ -23,6 +23,11 @@ venv/
 data/*
 !data/README.md
 !data/.gitkeep
+!data/datasets/
+data/datasets/*
+!data/datasets/raw/
+data/datasets/raw/**
+!data/datasets/raw/DATA_YAML_GUIDE.md
 *.pt
 *.onnx
 *.engine

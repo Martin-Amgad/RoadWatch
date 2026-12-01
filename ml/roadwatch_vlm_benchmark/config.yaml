@@ -1,0 +1,158 @@
+sampling:
+  seed: 42
+  objects_per_class: 30
+  max_objects_per_image_per_class: 1
+  crop_padding_fraction: 0.25
+
+target_classes:
+  - pothole
+  - alligator_crack
+  - longitudinal_crack
+  - transverse_crack
+  - damaged_infrastructure
+
+datasets:
+  - name: "Attain_SMP_WS_V1.0"
+    root: "data/datasets/raw/Attain/Attain_SMP_WS_V1.0"
+    data_yaml: "Attain_SMP_WS_V1.0_data.yaml"
+    images_dir: "Images"
+    labels_dir: "Labels"
+    class_mapping:
+      "Alligator crack - High": "alligator_crack"
+      "Alligator crack - Low": "alligator_crack"
+      "Alligator crack - low": "alligator_crack"
+      "Pothole - High": "pothole"
+      "Pothole - Low": "pothole"
+      "Manhole - High": "damaged_infrastructure"
+      "Manhole - Low": "damaged_infrastructure"
+
+  - name: "Attain_SMP_WS_V2.0"
+    root: "data/datasets/raw/Attain/Attain_SMP_WS_V2.0"
+    data_yaml: "Attain_SMP_WS_V2.0_data.yaml"
+    images_dir: "Images"
+    labels_dir: "Labels"
+    class_mapping:
+      "Alligator crack - High": "alligator_crack"
+      "Alligator crack - Low": "alligator_crack"
+      "Pothole - High": "pothole"
+      "Pothole - Low": "pothole"
+      "Lane shoulder drop-off - High": "damaged_infrastructure"
+
+  - name: "N-RDD2024_china_motorbike"
+    root: "data/datasets/raw/N-RDD2024/extracted/china-motorbike_txt"
+    data_yaml: "data.yaml"
+    images_dir: "train/images"
+    labels_dir: "train/labels"
+    class_mapping:
+      "D00": "longitudinal_crack"
+      "D10": "transverse_crack"
+      "D20": "alligator_crack"
+      "D40": "pothole"
+
+  - name: "N-RDD2024_czech"
+    root: "data/datasets/raw/N-RDD2024/extracted/Czech Republic_txt"
+    data_yaml: "data.yaml"
+    images_dir: "train/images"
+    labels_dir: "train/labels"
+    class_mapping:
+      "D00": "longitudinal_crack"
+      "D10": "transverse_crack"
+      "D20": "alligator_crack"
+      "D40": "pothole"
+
+
+  - name: "N-RDD2024_india"
+    root: "data/datasets/raw/N-RDD2024/extracted/india_txt"
+    data_yaml: "data.yaml"
+    images_dir: "train/images"
+    labels_dir: "train/labels"
+    class_mapping:
+      "D00": "longitudinal_crack"
+      "D10": "transverse_crack"
+      "D20": "alligator_crack"
+      "D40": "pothole"
+
+  - name: "N-RDD2024_japan"
+    root: "data/datasets/raw/N-RDD2024/extracted/japan_txt"
+    data_yaml: "data.yaml"
+    images_dir: "train/images"
+    labels_dir: "train/labels"
+    class_mapping:
+      "D00": "longitudinal_crack"
+      "D10": "transverse_crack"
+      "D20": "alligator_crack"
+      "D40": "pothole"
+
+  - name: "N-RDD2024_norway"
+    root: "data/datasets/raw/N-RDD2024/extracted/norway_txt"
+    data_yaml: "data.yaml"
+    images_dir: "train/images"
+    labels_dir: "train/labels"
+    class_mapping:
+      "D00": "longitudinal_crack"
+      "D10": "transverse_crack"
+      "D20": "alligator_crack"
+      "D40": "pothole"
+
+  - name: "N-RDD2024_USA"
+    root: "data/datasets/raw/N-RDD2024/extracted/USA_txt"
+    data_yaml: "data.yaml"
+    images_dir: "train/images"
+    labels_dir: "train/labels"
+    class_mapping:
+      "D00": "longitudinal_crack"
+      "D10": "transverse_crack"
+      "D20": "alligator_crack"
+      "D40": "pothole"
+
+paths:
+  sample_dir: "ml/roadwatch_vlm_benchmark/data/benchmark_sample"
+  manifest_file: "ml/roadwatch_vlm_benchmark/data/benchmark_sample/sample_manifest.csv"
+  crops_dir: "ml/roadwatch_vlm_benchmark/data/benchmark_sample/crops"
+  validation_report: "ml/roadwatch_vlm_benchmark/data/benchmark_sample/validation_report.md"
+  contact_sheet: "ml/roadwatch_vlm_benchmark/data/benchmark_sample/contact_sheet.jpg"
+  reference_dir: "ml/roadwatch_vlm_benchmark/data/reference"
+  human_labels: "ml/roadwatch_vlm_benchmark/data/reference/human_labels.csv"
+  adjudicated_labels: "ml/roadwatch_vlm_benchmark/data/reference/adjudicated_labels.csv"
+  prompt_file: "ml/roadwatch_vlm_benchmark/prompts/severity_prompt.txt"
+  predictions_dir: "ml/roadwatch_vlm_benchmark/results/predictions"
+  evaluation_dir: "ml/roadwatch_vlm_benchmark/results/evaluation"
+  final_dir: "ml/roadwatch_vlm_benchmark/results/final"
+
+benchmark:
+  prompt_version: "v1"
+  max_retries: 3
+  timeout_seconds: 60
+  temperature: 0.0
+  max_output_tokens: 512
+  repeatability_sample_size: 20
+  repetitions: 2
+
+models:
+  - name: gemini_flash
+    provider: gemini
+    model_id: gemini-3.5-flash-lite
+    api_key_env: GEMINI_API_KEY
+    temperature: 0.0
+    max_tokens: 512
+    input_cost_per_1m_tokens_usd: 0.0
+    output_cost_per_1m_tokens_usd: 0.0
+
+  - name: qwen_vision_groq
+    provider: groq
+    model_id: qwen/qwen3.8-27b
+    api_key_env: GROQ_API_KEY
+    base_url: https://api.groq.com/openai/v1
+    temperature: 0.0
+    max_tokens: 512
+    input_cost_per_1m_tokens_usd: 0.0
+    output_cost_per_1m_tokens_usd: 0.0
+
+  - name: gemma4_ai_studio
+    provider: gemini
+    model_id: gemma-4-31b-it
+    api_key_env: GEMINI_API_KEY
+    temperature: 0.0
+    max_tokens: 512
+    input_cost_per_1m_tokens_usd: 0.0
+    output_cost_per_1m_tokens_usd: 0.0
