@@ -23,6 +23,9 @@ AppException mapDioException(DioException exception) {
       return exception.error is SocketException
           ? const AppException(AppErrorKind.noConnection)
           : const AppException(AppErrorKind.server);
+
+    case DioExceptionType.transformTimeout:
+      return const AppException(AppErrorKind.server);
   }
 }
 
@@ -44,8 +47,7 @@ AppException _mapErrorResponse(Response<dynamic>? response) {
 
   return switch (response?.statusCode) {
     _httpPayloadTooLarge => const AppException(AppErrorKind.imageTooLarge),
-    _httpUnsupportedMediaType =>
-      const AppException(AppErrorKind.invalidImage),
+    _httpUnsupportedMediaType => const AppException(AppErrorKind.invalidImage),
     _ => const AppException(AppErrorKind.server),
   };
 }

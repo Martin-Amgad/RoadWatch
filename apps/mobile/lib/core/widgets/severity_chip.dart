@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../features/report/domain/report_models.dart';
 import '../strings/fixed_strings.dart';
