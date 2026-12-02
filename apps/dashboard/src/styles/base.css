@@ -154,7 +154,7 @@ svg {
   font-size: var(--text-xs);
 }
 
-/* Green inline link with arrow: "View all reports →" */
+/* Green inline link */
 .text-link {
   display: inline-flex;
   align-items: center;

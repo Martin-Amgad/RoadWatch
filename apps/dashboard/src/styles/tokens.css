@@ -1,8 +1,4 @@
-/*
- * RoadWatch design tokens — sampled from the Figma "SHARED / Visual component sheet".
- * Inter · 12–28 px · 4–8 px corners · 8 px rhythm.
- * Forest green for action. Text and icons reinforce every state.
- */
+/* Design tokens taken from the Figma component sheet (Inter, 8 px spacing, green for actions). */
 :root {
   /* Brand / action */
   --green-900: #173b30;
@@ -25,7 +21,7 @@
   --surface-sunken: #f7f8f7;
   --disabled-bg: #e7ebe8;
 
-  /* Severity — preliminary AI suggestion */
+  /* Severity (preliminary AI estimate) */
   --high: #9c372b;
   --high-bg: #f9edea;
   --high-border: #efd3cd;
@@ -37,7 +33,7 @@
   --none: #65716f;
   --none-bg: #eef1f0;
 
-  /* Workflow status — human managed */
+  /* Workflow status (set by staff) */
   --submitted: #50626f;
   --submitted-bg: #eef1f4;
   --review: #845c00;

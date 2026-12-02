@@ -1,14 +1,10 @@
-/**
- * Client for the RoadWatch FastAPI backend (docs/api/contract.md, base path /api/v1).
- *
- * Staff endpoints need the shared key in the `X-API-Key` header. The key is passed in
- * by the caller and never written to storage (AGENTS.md rule 11: session memory only).
- */
+// Client for the RoadWatch API (see docs/api/contract.md).
+// Staff endpoints need the staff key in the X-API-Key header. The key is only kept in memory.
 import type { ErrorBody, Report, ReportDetail, ReportPage, ReportStatus } from '../lib/types';
 
 export const API_PREFIX = '/api/v1';
 export const STAFF_KEY_HEADER = 'X-API-Key';
-/** Contract §2: list page size maximum. */
+// Largest page size the API accepts.
 export const MAX_PAGE_SIZE = 200;
 
 export class ApiError extends Error {
@@ -48,7 +44,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     const body = (await response.json()) as Partial<ErrorBody>;
     if (body?.error?.code) return new ApiError(response.status, body.error.code, body.error.message);
   } catch {
-    /* body was not JSON — fall through */
+    // not JSON, use the generic error below
   }
   return new ApiError(response.status, 'internal_error', response.statusText || 'Unexpected server response.');
 }

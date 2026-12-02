@@ -1,4 +1,4 @@
-/** Mean Earth radius in metres — the same constant the backend's DBSCAN eps conversion uses. */
+// Same Earth radius as the clustering code.
 export const EARTH_RADIUS_M = 6_371_000;
 
 export interface LatLon {

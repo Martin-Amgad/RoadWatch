@@ -85,7 +85,7 @@ export function AppShell() {
               title={loadedAt ? `Last loaded at ${formatTime(loadedAt)}` : undefined}
             >
               <RefreshCw size={14} className={loading ? 'is-spinning' : undefined} aria-hidden />
-              <span>{loading ? 'Loading…' : 'Refresh'}</span>
+              <span>{loading ? 'Loading...' : 'Refresh'}</span>
             </button>
             <span className="topbar__divider" aria-hidden />
             <span className="topbar__user">

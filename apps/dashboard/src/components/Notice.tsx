@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { CircleAlert, CircleCheck, Info } from 'lucide-react';
 
-/** Vocabulary §9: AI result label, identical in the app and the dashboard. */
+// Must stay the same as the label in the mobile app.
 export const AI_RESULT_LABEL = 'Preliminary, image-based indicator. Not a professional engineering assessment.';
 
 type Tone = 'warning' | 'danger' | 'success' | 'info';

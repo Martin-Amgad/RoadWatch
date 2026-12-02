@@ -1,11 +1,5 @@
-/**
- * Shapes and fixed strings from docs/api/contract.md and docs/architecture/vocabulary.md.
- * JSON field names stay snake_case exactly as the contract writes them.
- *
- * Two signals are kept apart on purpose:
- *  - `severity_label` is a preliminary, image-based AI indicator.
- *  - `status` is the human-managed municipal workflow.
- */
+// Types from docs/api/contract.md. Field names stay snake_case like the API.
+// severity_label is the AI estimate, status is set by staff. Keep them separate.
 
 export const SEVERITY_LABELS = ['High', 'Medium', 'Low', 'None'] as const;
 export type SeverityLabel = (typeof SEVERITY_LABELS)[number];
@@ -13,7 +7,7 @@ export type SeverityLabel = (typeof SEVERITY_LABELS)[number];
 export const REPORT_STATUSES = ['Submitted', 'Under Review', 'Resolved'] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
-/** Vocabulary §3 (PROVISIONAL). The backend may send other category strings; the UI must cope. */
+// Provisional list. The API can send other categories too.
 export const KNOWN_DAMAGE_CATEGORIES = [
   'pothole',
   'alligator_crack',
@@ -28,7 +22,7 @@ export interface Detection {
   bbox: [number, number, number, number];
 }
 
-/** One item of `GET /api/v1/reports` (contract §4.4). */
+// One item from GET /reports
 export interface Report {
   report_id: string;
   created_at: string;
@@ -45,11 +39,11 @@ export interface Report {
   severity_label: SeverityLabel;
   severity_score: number;
   status: ReportStatus;
-  /** Potential-duplicate group. Regenerated on every clustering run — never rely on a value persisting. */
+  /** Potential duplicate group. Changes every time clustering runs, so don't store it. */
   cluster_id: number | null;
 }
 
-/** `GET /api/v1/reports/{report_id}` (contract §4.5). */
+// GET /reports/{report_id}
 export interface ReportDetail extends Report {
   cluster_mates: Report[];
 }
@@ -61,7 +55,7 @@ export interface ReportPage {
   offset: number;
 }
 
-/** Contract §3 error body. */
+// Error body returned by the API
 export interface ErrorBody {
   error: { code: string; message: string };
 }

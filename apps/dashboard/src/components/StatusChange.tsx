@@ -19,12 +19,12 @@ interface FormProps {
 
 function describeError(err: unknown): string {
   if (err instanceof ApiError && err.code === 'invalid_status_transition') {
-    return 'Someone else already changed this report’s status. The latest status has been loaded.';
+    return "Someone else already changed this report's status. The latest status has been loaded.";
   }
   return err instanceof Error ? err.message : 'The status could not be changed.';
 }
 
-/** "Confirm status change" — `PATCH /reports/{id}/status`. Severity is never touched. */
+// Confirm form for PATCH /reports/{id}/status. Only the status changes, never the severity.
 export function StatusChangeForm({ report, onDone, onCancel, autoFocus = false }: FormProps) {
   const { changeStatus, getReport } = useReports();
   const { notify } = useToast();
@@ -105,7 +105,7 @@ export function StatusChangeForm({ report, onDone, onCancel, autoFocus = false }
       <div className="status-form__actions">
         {transition && (
           <button ref={confirmRef} type="submit" className="btn btn--primary btn--block btn--lg" disabled={pending}>
-            {pending ? 'Saving…' : `Confirm · ${transition.action}`}
+            {pending ? 'Saving...' : `Confirm · ${transition.action}`}
           </button>
         )}
         <button type="button" className="btn btn--secondary btn--block btn--lg" onClick={onCancel} disabled={pending}>

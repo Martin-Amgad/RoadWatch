@@ -50,7 +50,7 @@ export function DuplicatesPage() {
       {groups.length === 0 && !loading ? (
         <div className="card">
           <EmptyState icon={Copy} title="No proximity groups">
-            Groups appear when the backend’s clustering step finds reports close to each other.
+            Groups appear when the backend's clustering step finds reports close to each other.
           </EmptyState>
         </div>
       ) : (

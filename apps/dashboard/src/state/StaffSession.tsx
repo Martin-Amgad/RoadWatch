@@ -10,10 +10,8 @@ interface StaffSessionState {
 
 const StaffSessionContext = createContext<StaffSessionState | null>(null);
 
-/**
- * Holds the shared staff API key in memory only (AGENTS.md rule 11). It is never written
- * to localStorage, sessionStorage or cookies, so reloading the page asks for it again.
- */
+// Keeps the staff key in memory only (not localStorage or cookies),
+// so reloading the page asks for it again.
 export function StaffSession({ apiBaseUrl, children }: { apiBaseUrl: string; children: ReactNode }) {
   const [client, setClient] = useState<ApiClient | null>(null);
   const [expired, setExpired] = useState(false);

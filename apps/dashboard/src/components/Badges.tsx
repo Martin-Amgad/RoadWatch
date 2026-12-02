@@ -15,10 +15,10 @@ const SEVERITY_ICON = {
   None: Circle,
 } as const;
 
-/** Vocabulary §9: the no-detection badge reads "No AI detection". */
+// Same text as the mobile app.
 export const NO_DETECTION_BADGE = 'No AI detection';
 
-/** Preliminary AI severity. Colour + icon + text: the label is always shown. */
+// Preliminary AI severity. Always shows text and an icon, not only a colour.
 export function SeverityBadge({ severity }: { severity: SeverityLabel }) {
   const Icon = SEVERITY_ICON[severity];
   return (
@@ -38,7 +38,7 @@ const STATUS_CLASS: Record<ReportStatus, string> = {
   Resolved: 'badge--resolved',
 };
 
-/** Municipal workflow status — human-managed progress, never a statement of engineering safety. */
+// Workflow status set by staff. It says nothing about how dangerous the damage is.
 export function StatusBadge({ status }: { status: ReportStatus }) {
   return (
     <span className={`badge ${STATUS_CLASS[status]}`}>

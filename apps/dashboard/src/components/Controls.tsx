@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
 import './controls.css';
 
-/** "Category: All ⌄" — a native <select> styled to read as one label. */
+// Native <select> styled to look like "Category: All".
 export function FilterSelect<T extends string>({
   label,
   value,
@@ -58,7 +58,7 @@ export function SearchField({
   );
 }
 
-/** Previous · 1 2 3 … 15 · Next */
+// Previous, page numbers, Next
 export function Pagination({
   page,
   pageCount,
@@ -99,7 +99,7 @@ export function Pagination({
       </button>
       {ordered.map((p, i) => (
         <span key={p} className="pagination__group">
-          {i > 0 && p - ordered[i - 1] > 1 && <span className="pagination__gap">…</span>}
+          {i > 0 && p - ordered[i - 1] > 1 && <span className="pagination__gap">...</span>}
           {p === page ? (
             <span className="pagination__page is-current" aria-current="page">
               {p}

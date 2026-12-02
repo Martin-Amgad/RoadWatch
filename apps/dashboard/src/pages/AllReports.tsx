@@ -117,7 +117,7 @@ export function AllReportsPage() {
           {filtered.length > 0 && (
             <>
               {' '}
-              · showing {start + 1}–{start + visible.length}
+              · showing {start + 1}-{start + visible.length}
             </>
           )}
           {hasFilters && (
@@ -182,7 +182,7 @@ export function AllReportsPage() {
         <div className="table-footer">
           <span className="muted tabular">
             {filtered.length > 0
-              ? `${start + 1}–${start + visible.length} of ${pluralize(filtered.length, 'report')}`
+              ? `${start + 1}-${start + visible.length} of ${pluralize(filtered.length, 'report')}`
               : '0 reports'}
           </span>
           <Pagination page={page} pageCount={pageCount} onChange={(p) => update({ page: String(p) })} />

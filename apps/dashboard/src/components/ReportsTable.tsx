@@ -15,7 +15,7 @@ interface Props {
   onSortChange?: (mode: SortMode) => void;
 }
 
-/** Municipal table rows: preliminary AI severity and municipal status always sit in separate columns. */
+// Severity and status are kept in separate columns on purpose.
 export function ReportsTable({ reports, caption, density = 'regular', sort = 'severity', onSortChange }: Props) {
   const navigate = useNavigate();
 

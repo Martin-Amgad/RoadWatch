@@ -81,7 +81,7 @@ export function StaffSignIn({
               disabled={!apiBaseUrl}
             />
           </div>
-          <p className="sign-in__hint">Kept in this tab’s memory only. Reloading the page signs you out.</p>
+          <p className="sign-in__hint">Kept in this tab's memory only. Reloading the page signs you out.</p>
         </div>
 
         {error && (
@@ -95,7 +95,7 @@ export function StaffSignIn({
           className="btn btn--primary btn--block btn--lg"
           disabled={pending || !apiBaseUrl || !staffKey.trim()}
         >
-          {pending ? 'Checking…' : 'Sign in'}
+          {pending ? 'Checking...' : 'Sign in'}
         </button>
       </form>
     </main>

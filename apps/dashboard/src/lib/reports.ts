@@ -1,25 +1,21 @@
 import { groupSpreadMeters, haversineMeters } from './geo';
 import type { Report, ReportStatus, SeverityLabel } from './types';
 
-/* ------------------------------------------------------------------ */
-/* Display helpers                                                     */
-/* ------------------------------------------------------------------ */
+// Display helpers
 
 const SHORT_ID_LENGTH = 8;
 
 /** First block of the UUID, e.g. "b2c1d4a0". The full ID is always available on the details page. */
 export const shortReportId = (reportId: string) => reportId.slice(0, SHORT_ID_LENGTH);
 
-/** API category string → display name (vocabulary §3: clients build display names). */
+// "alligator_crack" becomes "Alligator crack"
 export function categoryDisplayName(category: string | null): string {
   if (!category) return 'No AI detection';
   const words = category.replace(/_/g, ' ').trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/* ------------------------------------------------------------------ */
-/* Sorting — vocabulary §2: severity_score desc, then created_at desc   */
-/* ------------------------------------------------------------------ */
+// Sorting: severity_score desc, then newest
 
 export type SortMode = 'severity' | 'newest';
 
@@ -36,9 +32,7 @@ export const sortNewestFirst = (reports: readonly Report[]) => sortReports(repor
 
 export const sortOldestFirst = (reports: readonly Report[]) => [...reports].sort((a, b) => -newestFirst(a, b));
 
-/* ------------------------------------------------------------------ */
-/* Filtering                                                           */
-/* ------------------------------------------------------------------ */
+// Filtering
 
 /** 'Open' = every report that is not Resolved (Submitted + Under Review). */
 export type StatusFilter = ReportStatus | 'All' | 'Open';
@@ -86,9 +80,7 @@ export function categoriesIn(reports: readonly Report[], known: readonly string[
   return [...seen];
 }
 
-/* ------------------------------------------------------------------ */
-/* Workflow — forward only, one step at a time (vocabulary §1)         */
-/* ------------------------------------------------------------------ */
+// Workflow: statuses only move forward, one step at a time
 
 export interface Transition {
   from: ReportStatus;
@@ -123,9 +115,7 @@ export const STATUS_DESCRIPTIONS: Record<ReportStatus, string> = {
   Resolved: 'Municipal work is complete; the report remains accessible.',
 };
 
-/* ------------------------------------------------------------------ */
-/* Overview numbers                                                    */
-/* ------------------------------------------------------------------ */
+// Overview numbers
 
 export interface OverviewStats {
   total: number;
@@ -156,9 +146,7 @@ export function computeStats(reports: readonly Report[]): OverviewStats {
 export const needsAttention = (reports: readonly Report[]) =>
   sortOldestFirst(reports.filter((r) => r.severity_label === 'High' && r.status !== 'Resolved'));
 
-/* ------------------------------------------------------------------ */
-/* Potential duplicate groups — built from the backend's cluster_id    */
-/* ------------------------------------------------------------------ */
+// Potential duplicate groups
 
 export interface DuplicateGroup {
   clusterId: number;
@@ -167,10 +155,8 @@ export interface DuplicateGroup {
   spreadM: number;
 }
 
-/**
- * Groups reports that share a backend `cluster_id`. The client never clusters on its own
- * (AGENTS.md rule 1); it only collects what the backend labelled. Highest severity first.
- */
+// Groups reports by the cluster_id from the backend (the dashboard does no clustering itself).
+// Groups with the most severe report come first.
 export function groupByCluster(reports: readonly Report[]): DuplicateGroup[] {
   const byCluster = new Map<number, Report[]>();
   for (const report of reports) {

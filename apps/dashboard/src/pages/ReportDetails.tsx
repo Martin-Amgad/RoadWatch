@@ -71,7 +71,7 @@ export function ReportDetailsPage() {
             </Link>
           }
         >
-          There is no report with the ID “{reportId}”.
+          There is no report with ID "{reportId}".
         </EmptyState>
       </div>
     );
@@ -156,7 +156,7 @@ export function ReportDetailsPage() {
               Citizen description
             </h2>
             {report.description ? (
-              <blockquote className="citizen-quote">“{report.description}”</blockquote>
+              <blockquote className="citizen-quote">"{report.description}"</blockquote>
             ) : (
               <p className="citizen-quote muted">The citizen did not add a description.</p>
             )}
@@ -191,7 +191,7 @@ export function ReportDetailsPage() {
               Reported location
             </h2>
             <p className="location-name tabular">{formatCoordinates(report.latitude, report.longitude)}</p>
-            <p className="location-meta">GPS coordinates from the citizen’s phone (WGS84).</p>
+            <p className="location-meta">GPS coordinates from the citizen's phone (WGS84).</p>
             <a
               className="text-link location-link"
               href={mapLink(report.latitude, report.longitude)}

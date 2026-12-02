@@ -44,7 +44,7 @@ const COORDINATE_DECIMALS = 5;
 
 export const formatCoord = (value: number) => value.toFixed(COORDINATE_DECIMALS);
 
-/** "30.04440, 31.23570" — latitude first, matching the JSON field order. */
+/** "30.04440, 31.23570" (latitude, longitude) */
 export const formatCoordinates = (latitude: number, longitude: number) =>
   `${formatCoord(latitude)}, ${formatCoord(longitude)}`;
 

@@ -24,7 +24,7 @@ export function StatusManagementPage() {
   const { reports, byId, loading } = useReports();
   const [filter, setFilter] = useState<ReportStatus | 'All'>('All');
   const [limit, setLimit] = useState(PAGE);
-  /** undefined = "nothing chosen yet" → default to the top of the review queue; null = panel closed. */
+  // undefined: nothing picked yet, so use the top of the queue. null: panel closed.
   const [selectedId, setSelectedId] = useState<string | null | undefined>(undefined);
   const [done, setDone] = useState<Done | null>(null);
   const panelRef = useRef<HTMLElement>(null);
