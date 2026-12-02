@@ -1,0 +1,73 @@
+.sign-in {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-6);
+}
+
+.sign-in__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(420px, 100%);
+  padding: var(--space-8);
+}
+
+.sign-in__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sign-in__title {
+  margin-top: var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.sign-in__copy {
+  margin-top: calc(var(--space-3) * -1);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.sign-in__field {
+  position: relative;
+}
+
+.sign-in__field-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+
+.sign-in__field input {
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 12px 0 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
+.sign-in__field input:focus-visible {
+  border-color: var(--green-700);
+  box-shadow: 0 0 0 3px var(--green-50);
+}
+
+.sign-in__hint {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.sign-in__error {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--high-bg);
+  color: var(--high);
+  font-size: var(--text-sm);
+}
