@@ -9,6 +9,8 @@ target_classes:
   - alligator_crack
   - longitudinal_crack
   - transverse_crack
+  - trash_pile
+  - drainage_issues
   - damaged_infrastructure
 
 datasets:
@@ -60,7 +62,6 @@ datasets:
       "D20": "alligator_crack"
       "D40": "pothole"
 
-
   - name: "N-RDD2024_india"
     root: "data/datasets/raw/N-RDD2024/extracted/india_txt"
     data_yaml: "data.yaml"
@@ -105,6 +106,37 @@ datasets:
       "D20": "alligator_crack"
       "D40": "pothole"
 
+  - name: "Civic_issue_detection"
+    root: "data/datasets/raw/Civic-issue-detection.v1-civic-detector.yolov8"
+    data_yaml: "data.yaml"
+    images_dir: "train/images"
+    labels_dir: "train/labels"
+    class_mapping:
+      "garbage": "trash_pile"
+      "road_damage": "damaged_infrastructure"
+      "waterlogging": "drainage_issues"
+
+  - name: "Drain_Overflow"
+    root: "data/datasets/raw/Drain-Overflow"
+    data_yaml: "data.yaml"
+    images_dir: "train/images"
+    labels_dir: "train/labels"
+    class_mapping:
+      "drainage overflow-repair-": "drainage_issues"
+      "open drainage-not overflowing-": "drainage_issues"
+      "open drainage-overflowing-": "drainage_issues"
+      "open manhole-not overflowing-": "drainage_issues"
+      "closed manhole-not overflowing-": "damaged_infrastructure"
+
+  - name: "pLitterStreet"
+    root: "data/datasets/raw/pLitterStreet"
+    data_yaml: "data.yaml"
+    images_dir: "images/images"
+    labels_dir: "yolo_labels"
+    class_mapping:
+      "pile": "trash_pile"
+      "litter": "trash_pile"
+
 paths:
   sample_dir: "ml/roadwatch_vlm_benchmark/data/benchmark_sample"
   manifest_file: "ml/roadwatch_vlm_benchmark/data/benchmark_sample/sample_manifest.csv"
@@ -137,4 +169,3 @@ models:
     max_tokens: 512
     input_cost_per_1m_tokens_usd: 0.0
     output_cost_per_1m_tokens_usd: 0.0
-

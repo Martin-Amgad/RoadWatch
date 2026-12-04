@@ -1,0 +1,150 @@
+"""Interactive CLI Reviewer for RoadWatch VLM Human-in-the-Loop Queue.
+
+Opens each unverified crop in review_queue.csv using the OS image viewer,
+displays the VLM's draft prediction and visual evidence, and saves
+human_verified_severity + human_notes incrementally after every decision.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+import pandas as pd
+from PIL import Image
+
+VALID_CHOICES: dict[str, str] = {
+    "l": "low",
+    "low": "low",
+    "m": "medium",
+    "medium": "medium",
+    "h": "high",
+    "high": "high",
+    "u": "ungradable",
+    "ungradable": "ungradable",
+}
+
+
+def open_image_non_blocking(image_path: Path) -> None:
+    """Open image in default OS viewer without blocking terminal input."""
+    if sys.platform.startswith("win"):
+        os.startfile(str(image_path.resolve()))  # type: ignore[attr-defined]
+    else:
+        with Image.open(image_path) as img:
+            img.show()
+
+
+def run_review_cli(queue_path: Path, filter_class: str | None = None) -> None:
+    if not queue_path.exists():
+        raise FileNotFoundError(f"Review queue CSV not found: {queue_path}")
+
+    df = pd.read_csv(queue_path, keep_default_na=False)
+    for col in ("human_verified_severity", "human_notes"):
+        if col not in df.columns:
+            df[col] = ""
+
+    pending_indices = [
+        idx
+        for idx, row in df.iterrows()
+        if not str(row["human_verified_severity"]).strip()
+        and (filter_class is None or str(row["class_name"]) == filter_class)
+    ]
+
+    total_rows = len(df)
+    already_done = sum(1 for v in df["human_verified_severity"] if str(v).strip())
+    print(f"\n=== RoadWatch Review Queue ({queue_path}) ===")
+    print(f"Total rows: {total_rows} | Verified: {already_done} | Remaining: {len(pending_indices)}")
+    print("Controls: [l]ow  [m]edium  [h]igh  [u]ngradable  [a]ccept VLM  [s]kip  [q]uit\n")
+
+    if not pending_indices:
+        print("Nothing left to review.")
+        return
+
+    reviewed_this_session = 0
+
+    for step, idx in enumerate(pending_indices, start=1):
+        row = df.loc[idx]
+        object_id = str(row["object_id"])
+        class_name = str(row["class_name"])
+        crop_path = Path(str(row["crop_path"]))
+        vlm_sev = str(row.get("severity", ""))
+        vlm_conf = str(row.get("confidence", ""))
+        review_reason = str(row.get("review_reason", ""))
+        evidence = str(row.get("visual_evidence", ""))
+        reason = str(row.get("reason", ""))
+
+        print("-" * 72)
+        print(f"[{step}/{len(pending_indices)}] {object_id} | class: {class_name}")
+        print(f"  Crop path:     {crop_path}")
+        print(f"  VLM draft:     {vlm_sev} (conf={vlm_conf}) | Flag: {review_reason}")
+        if evidence:
+            print(f"  Evidence:      {evidence}")
+        if reason:
+            print(f"  VLM rationale: {reason}")
+
+        if not crop_path.exists():
+            print("  [!] Image file missing on disk — marking as ungradable.")
+            df.at[idx, "human_verified_severity"] = "ungradable"
+            df.at[idx, "human_notes"] = "missing_crop_file"
+            df.to_csv(queue_path, index=False)
+            reviewed_this_session += 1
+            continue
+
+        open_image_non_blocking(crop_path)
+
+        while True:
+            raw = input("Decision [l/m/h/u/a/s/q]: ").strip().lower()
+            if raw == "q":
+                print(f"\nSaved {reviewed_this_session} decisions to {queue_path}. Exiting.")
+                return
+            if raw == "s":
+                print("  Skipped.\n")
+                break
+            if raw == "a":
+                if vlm_sev in VALID_CHOICES.values():
+                    chosen = vlm_sev
+                else:
+                    print(f"  Cannot auto-accept invalid VLM severity '{vlm_sev}'. Pick l/m/h/u.")
+                    continue
+            elif raw in VALID_CHOICES:
+                chosen = VALID_CHOICES[raw]
+            else:
+                print("  Invalid key. Use l (low), m (medium), h (high), u (ungradable), a (accept VLM), s (skip), or q (quit).")
+                continue
+
+            note = input("Optional note (Enter to skip): ").strip()
+            df.at[idx, "human_verified_severity"] = chosen
+            if note:
+                df.at[idx, "human_notes"] = note
+            df.to_csv(queue_path, index=False)
+            reviewed_this_session += 1
+            print(f"  Saved -> {chosen}\n")
+            break
+
+    print(f"=== Session complete: {reviewed_this_session} items verified in {queue_path} ===")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Interactive CLI reviewer for RoadWatch VLM review_queue.csv."
+    )
+    parser.add_argument(
+        "--queue",
+        type=Path,
+        default=Path("ml/data/prelabeled_severity/review_queue.csv"),
+        help="Path to review_queue.csv generated by ml/prelabel_dataset.py.",
+    )
+    parser.add_argument(
+        "--class-name",
+        type=str,
+        default=None,
+        help="Optional defect class filter (e.g. pothole, alligator_crack).",
+    )
+    args = parser.parse_args()
+    run_review_cli(queue_path=args.queue, filter_class=args.class_name)
+
+
+if __name__ == "__main__":
+    main()

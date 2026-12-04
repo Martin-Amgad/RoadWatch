@@ -57,3 +57,23 @@ coverage/
 *.db
 *.sqlite
 *.log
+
+# Local data files
+*.csv
+*.jpg
+*.jpeg
+*.jpec
+*.png
+*.gif
+*.bmp
+*.webp
+*.tif
+*.tiff
+*.svg
+*.ico
+*.heic
+*.heif
+*.avif
+*.zip
+*.json
+*.jsonl
