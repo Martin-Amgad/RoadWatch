@@ -138,21 +138,3 @@ models:
     input_cost_per_1m_tokens_usd: 0.0
     output_cost_per_1m_tokens_usd: 0.0
 
-  - name: qwen_vision_groq
-    provider: groq
-    model_id: qwen/qwen3.8-27b
-    api_key_env: GROQ_API_KEY
-    base_url: https://api.groq.com/openai/v1
-    temperature: 0.0
-    max_tokens: 512
-    input_cost_per_1m_tokens_usd: 0.0
-    output_cost_per_1m_tokens_usd: 0.0
-
-  - name: gemma4_ai_studio
-    provider: gemini
-    model_id: gemma-4-31b-it
-    api_key_env: GEMINI_API_KEY
-    temperature: 0.0
-    max_tokens: 512
-    input_cost_per_1m_tokens_usd: 0.0
-    output_cost_per_1m_tokens_usd: 0.0

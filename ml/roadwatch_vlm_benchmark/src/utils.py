@@ -10,7 +10,7 @@ from typing import Any
 import yaml
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=True)
 
 def setup_logging(level: int = logging.INFO) -> logging.Logger:
     """Configure standardized UTC logging for the benchmark pipeline."""

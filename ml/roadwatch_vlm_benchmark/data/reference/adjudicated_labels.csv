@@ -1,0 +1,51 @@
+object_id,class_name,crop_path,severity,adjudication_notes
+alligator_crack_0001,alligator_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\alligator_crack_0001.jpg,low,DISAGREEMENT: annotator_1=medium (nan) | annotator_2=low (nan) -> Resolved: low
+alligator_crack_0003,alligator_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\alligator_crack_0003.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+alligator_crack_0004,alligator_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\alligator_crack_0004.jpg,low,DISAGREEMENT: annotator_1=low (nan) | annotator_2=medium (nan) -> Resolved: low
+alligator_crack_0006,alligator_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\alligator_crack_0006.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+alligator_crack_0007,alligator_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\alligator_crack_0007.jpg,low,DISAGREEMENT: annotator_1=medium (nan) | annotator_2=low (nan) -> Resolved: low
+alligator_crack_0009,alligator_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\alligator_crack_0009.jpg,low,DISAGREEMENT: annotator_1=ungradable (nan) | annotator_2=low (nan) -> Resolved: low
+alligator_crack_0014,alligator_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\alligator_crack_0014.jpg,medium,"Unanimous (annotator_1=medium, annotator_2=medium)"
+alligator_crack_0021,alligator_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\alligator_crack_0021.jpg,low,DISAGREEMENT: annotator_1=low (nan) | annotator_2=medium (nan) -> Resolved: low
+alligator_crack_0023,alligator_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\alligator_crack_0023.jpg,medium,DISAGREEMENT: annotator_1=medium (nan) | annotator_2=low (nan) -> Resolved: medium
+alligator_crack_0025,alligator_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\alligator_crack_0025.jpg,high,DISAGREEMENT: annotator_1=high (nan) | annotator_2=medium (nan) -> Resolved: high
+damaged_infrastructure_0003,damaged_infrastructure,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\damaged_infrastructure_0003.jpg,medium,DISAGREEMENT: annotator_1=low (nan) | annotator_2=medium (nan) -> Resolved: medium
+damaged_infrastructure_0008,damaged_infrastructure,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\damaged_infrastructure_0008.jpg,medium,"Unanimous (annotator_1=medium, annotator_2=medium)"
+damaged_infrastructure_0010,damaged_infrastructure,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\damaged_infrastructure_0010.jpg,medium,DISAGREEMENT: annotator_1=medium (nan) | annotator_2=high (nan) -> Resolved: medium
+damaged_infrastructure_0011,damaged_infrastructure,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\damaged_infrastructure_0011.jpg,high,DISAGREEMENT: annotator_1=high (nan) | annotator_2=medium (nan) -> Resolved: high
+damaged_infrastructure_0013,damaged_infrastructure,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\damaged_infrastructure_0013.jpg,medium,DISAGREEMENT: annotator_1=low (nan) | annotator_2=medium (nan) -> Resolved: medium
+damaged_infrastructure_0017,damaged_infrastructure,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\damaged_infrastructure_0017.jpg,medium,"Unanimous (annotator_1=medium, annotator_2=medium)"
+damaged_infrastructure_0018,damaged_infrastructure,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\damaged_infrastructure_0018.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+damaged_infrastructure_0019,damaged_infrastructure,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\damaged_infrastructure_0019.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+damaged_infrastructure_0023,damaged_infrastructure,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\damaged_infrastructure_0023.jpg,low,DISAGREEMENT: annotator_1=ungradable (nan) | annotator_2=low (nan) -> Resolved: low
+damaged_infrastructure_0028,damaged_infrastructure,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\damaged_infrastructure_0028.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+longitudinal_crack_0004,longitudinal_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\longitudinal_crack_0004.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+longitudinal_crack_0006,longitudinal_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\longitudinal_crack_0006.jpg,low,DISAGREEMENT: annotator_1=low (nan) | annotator_2=ungradable (nan) -> Resolved: low
+longitudinal_crack_0009,longitudinal_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\longitudinal_crack_0009.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+longitudinal_crack_0010,longitudinal_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\longitudinal_crack_0010.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+longitudinal_crack_0011,longitudinal_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\longitudinal_crack_0011.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+longitudinal_crack_0013,longitudinal_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\longitudinal_crack_0013.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+longitudinal_crack_0016,longitudinal_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\longitudinal_crack_0016.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+longitudinal_crack_0025,longitudinal_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\longitudinal_crack_0025.jpg,ungradable,"Unanimous (annotator_1=ungradable, annotator_2=ungradable)"
+longitudinal_crack_0026,longitudinal_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\longitudinal_crack_0026.jpg,ungradable,"Unanimous (annotator_1=ungradable, annotator_2=ungradable)"
+longitudinal_crack_0028,longitudinal_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\longitudinal_crack_0028.jpg,low,DISAGREEMENT: annotator_1=medium (nan) | annotator_2=low (nan) -> Resolved: low
+pothole_0001,pothole,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\pothole_0001.jpg,ungradable,"Unanimous (annotator_1=ungradable, annotator_2=ungradable)"
+pothole_0003,pothole,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\pothole_0003.jpg,ungradable,DISAGREEMENT: annotator_1=medium (nan) | annotator_2=ungradable (nan) -> Resolved: ungradable
+pothole_0004,pothole,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\pothole_0004.jpg,ungradable,DISAGREEMENT: annotator_1=low (nan) | annotator_2=ungradable (nan) -> Resolved: ungradable
+pothole_0006,pothole,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\pothole_0006.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+pothole_0007,pothole,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\pothole_0007.jpg,ungradable,"Unanimous (annotator_1=ungradable, annotator_2=ungradable)"
+pothole_0010,pothole,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\pothole_0010.jpg,ungradable,DISAGREEMENT: annotator_1=low (nan) | annotator_2=ungradable (nan) -> Resolved: ungradable
+pothole_0012,pothole,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\pothole_0012.jpg,ungradable,"Unanimous (annotator_1=ungradable, annotator_2=ungradable)"
+pothole_0016,pothole,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\pothole_0016.jpg,ungradable,DISAGREEMENT: annotator_1=low (nan) | annotator_2=ungradable (nan) -> Resolved: ungradable
+pothole_0019,pothole,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\pothole_0019.jpg,low,DISAGREEMENT: annotator_1=medium (nan) | annotator_2=low (nan) -> Resolved: low
+pothole_0023,pothole,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\pothole_0023.jpg,medium,DISAGREEMENT: annotator_1=medium (nan) | annotator_2=low (nan) -> Resolved: medium
+transverse_crack_0002,transverse_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\transverse_crack_0002.jpg,low,DISAGREEMENT: annotator_1=ungradable (nan) | annotator_2=low (nan) -> Resolved: low
+transverse_crack_0008,transverse_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\transverse_crack_0008.jpg,low,DISAGREEMENT: annotator_1=low (nan) | annotator_2=ungradable (nan) -> Resolved: low
+transverse_crack_0009,transverse_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\transverse_crack_0009.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+transverse_crack_0012,transverse_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\transverse_crack_0012.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+transverse_crack_0016,transverse_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\transverse_crack_0016.jpg,ungradable,"Unanimous (annotator_1=ungradable, annotator_2=ungradable)"
+transverse_crack_0024,transverse_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\transverse_crack_0024.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+transverse_crack_0025,transverse_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\transverse_crack_0025.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+transverse_crack_0026,transverse_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\transverse_crack_0026.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
+transverse_crack_0027,transverse_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\transverse_crack_0027.jpg,ungradable,"Unanimous (annotator_1=ungradable, annotator_2=ungradable)"
+transverse_crack_0030,transverse_crack,ml\roadwatch_vlm_benchmark\data\benchmark_sample\crops\transverse_crack_0030.jpg,low,"Unanimous (annotator_1=low, annotator_2=low)"
