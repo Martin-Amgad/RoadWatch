@@ -15,6 +15,7 @@ import json
 import logging
 import os
 import random
+import threading
 import time
 from pathlib import Path
 from typing import Literal
@@ -45,6 +46,49 @@ DamageClass = Literal[
 ]
 
 TRANSIENT_STATUS_CODES = {429, 500, 502, 503, 504}
+QUOTA_EXCEEDED_STATUS_CODE = 429
+
+
+class AllKeysExhaustedError(RuntimeError):
+    """Raised when every API key has exhausted its quota."""
+
+
+def load_api_keys() -> list[str]:
+    """Read comma-separated keys from GEMINI_API_KEYS, falling back to GEMINI_API_KEY."""
+    load_dotenv(override=True)
+    raw_keys = os.environ.get("GEMINI_API_KEYS") or os.environ.get("GEMINI_API_KEY", "")
+    keys = [key.strip() for key in raw_keys.split(",") if key.strip()]
+    if not keys:
+        raise ValueError("GEMINI_API_KEYS must be set in .env or the environment.")
+    return list(dict.fromkeys(keys))
+
+
+class ApiKeyPool:
+    """Serves Gemini clients and skips keys whose quota is exhausted."""
+
+    def __init__(self, api_keys: list[str]) -> None:
+        self._clients = [
+            genai.Client(
+                api_key=key,
+                http_options=types.HttpOptions(api_version="v1beta"),
+            )
+            for key in api_keys
+        ]
+        self._exhausted_indices: set[int] = set()
+        self._lock = threading.Lock()
+
+    def get_active_client(self) -> tuple[int, genai.Client]:
+        with self._lock:
+            for index, client in enumerate(self._clients):
+                if index not in self._exhausted_indices:
+                    return index, client
+        raise AllKeysExhaustedError("Every API key has exhausted its quota.")
+
+    def mark_exhausted(self, index: int) -> None:
+        with self._lock:
+            self._exhausted_indices.add(index)
+            remaining = len(self._clients) - len(self._exhausted_indices)
+        logger.warning("API key #%d exhausted. Keys remaining: %d", index + 1, remaining)
 
 PROMPT_TEMPLATE = """You are a municipal road-and-civic infrastructure inspection assistant.
 Assess the physical severity of the detected issue shown in the image crop.
@@ -108,32 +152,39 @@ class VLMTeacherLabeler:
     def __init__(
         self,
         model_id: str = "gemini-3.5-flash-lite",
-        api_key: str | None = None,
+        api_keys: list[str] | None = None,
         min_crop_px: int = 32,
         review_confidence_threshold: float = 0.75,
         max_retries: int = 4,
         base_backoff_sec: float = 1.5,
         max_backoff_sec: float = 20.0,
     ) -> None:
-        load_dotenv(override=True)
-        resolved_key = (api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
-        if not resolved_key:
-            raise ValueError("GEMINI_API_KEY must be set in .env or the environment.")
-
         self.model_id = model_id
         self.min_crop_px = min_crop_px
         self.review_confidence_threshold = review_confidence_threshold
         self.max_retries = max_retries
         self.base_backoff_sec = base_backoff_sec
         self.max_backoff_sec = max_backoff_sec
-
-        self.client = genai.Client(
-            api_key=resolved_key,
-            http_options=types.HttpOptions(api_version="v1beta"),
-        )
+        self.key_pool = ApiKeyPool(api_keys or load_api_keys())
 
     def _generate_with_retry(
         self,
+        prompt: str,
+        img: Image.Image,
+    ) -> tuple[types.GenerateContentResponse, int]:
+        """Generate with the active key; switch to the next key when its quota is exhausted."""
+        while True:
+            key_index, client = self.key_pool.get_active_client()
+            try:
+                return self._generate_with_backoff(client, prompt, img)
+            except genai_errors.APIError as exc:
+                if getattr(exc, "code", None) != QUOTA_EXCEEDED_STATUS_CODE:
+                    raise
+                self.key_pool.mark_exhausted(key_index)
+
+    def _generate_with_backoff(
+        self,
+        client: genai.Client,
         prompt: str,
         img: Image.Image,
     ) -> tuple[types.GenerateContentResponse, int]:
@@ -141,7 +192,7 @@ class VLMTeacherLabeler:
         last_exc: Exception | None = None
         for attempt in range(self.max_retries + 1):
             try:
-                response = self.client.models.generate_content(
+                response = client.models.generate_content(
                     model=self.model_id,
                     contents=[prompt, img],
                     config=types.GenerateContentConfig(
@@ -231,6 +282,8 @@ class VLMTeacherLabeler:
                 "retries_used": 0,
                 "skipped_api_call": True,
             }
+        except AllKeysExhaustedError:
+            raise
         except Exception as exc:
             return {
                 **base_record,
@@ -350,9 +403,21 @@ async def run_prelabeling(
     semaphore = asyncio.Semaphore(max(1, concurrency))
     write_lock = asyncio.Lock()
 
+    semaphore = asyncio.Semaphore(max(1, concurrency))
+    write_lock = asyncio.Lock()
+    all_keys_exhausted = asyncio.Event()
+
     async def _process_one(idx: int, row: dict[str, str]) -> None:
+        if all_keys_exhausted.is_set():
+            return
         async with semaphore:
-            record = await asyncio.to_thread(labeler.label_crop, row)
+            if all_keys_exhausted.is_set():
+                return
+            try:
+                record = await asyncio.to_thread(labeler.label_crop, row)
+            except AllKeysExhaustedError:
+                all_keys_exhausted.set()
+                return
         async with write_lock:
             completed_records[str(record["object_id"])] = record
             with open(jsonl_path, "a", encoding="utf-8") as f:
@@ -372,6 +437,12 @@ async def run_prelabeling(
             *(_process_one(i, row) for i, row in enumerate(pending_rows, 1))
         )
 
+    if all_keys_exhausted.is_set():
+        logger.warning(
+            "All API keys exhausted. Progress is saved. Re-run the same command after the quota reset."
+        )
+    if not completed_records:
+        return
     ordered_records = [
         completed_records[str(oid)]
         for oid in manifest_df["object_id"]
