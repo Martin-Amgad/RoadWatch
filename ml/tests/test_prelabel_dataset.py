@@ -1,4 +1,4 @@
-"""Unit tests for ml/prelabel_dataset.py offline VLM teacher pre-labeling CLI."""
+"""Unit tests for the offline VLM teacher pre-labeling CLI."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import pytest
 from google.genai import errors as genai_errors
 from PIL import Image
 
-from ml.prelabel_dataset import (
+from ml.vlm.prelabel_dataset import (
     VLMTeacherLabeler,
     load_manifest,
     run_prelabeling,
@@ -66,7 +66,7 @@ def _make_api_error(code: int, message: str = "Simulated API error") -> genai_er
 @pytest.fixture
 def labeler() -> VLMTeacherLabeler:
     """Create a VLMTeacherLabeler with a mocked genai.Client."""
-    with patch("ml.prelabel_dataset.genai.Client") as mock_client_cls:
+    with patch("ml.vlm.prelabel_dataset.genai.Client") as mock_client_cls:
         mock_client = MagicMock()
         mock_client_cls.return_value = mock_client
         instance = VLMTeacherLabeler(
@@ -148,8 +148,8 @@ def test_exponential_backoff_recovers_from_429_and_503(
     ]
 
     with (
-        patch("ml.prelabel_dataset.time.sleep") as mock_sleep,
-        patch("ml.prelabel_dataset.random.uniform", return_value=0.2),
+        patch("ml.vlm.prelabel_dataset.time.sleep") as mock_sleep,
+        patch("ml.vlm.prelabel_dataset.random.uniform", return_value=0.2),
     ):
         record = labeler.label_crop(
             {
@@ -174,8 +174,8 @@ def test_exhausted_retries_routes_item_to_error_review_queue(
     labeler.client.models.generate_content.side_effect = _make_api_error(503, "Overloaded")
 
     with (
-        patch("ml.prelabel_dataset.time.sleep") as mock_sleep,
-        patch("ml.prelabel_dataset.random.uniform", return_value=0.0),
+        patch("ml.vlm.prelabel_dataset.time.sleep") as mock_sleep,
+        patch("ml.vlm.prelabel_dataset.random.uniform", return_value=0.0),
     ):
         record = labeler.label_crop(
             {
@@ -199,7 +199,7 @@ def test_non_transient_401_fails_immediately_without_sleep(
     img_path = _write_png(tmp_path / "auth_fail.png", width=64, height=64)
     labeler.client.models.generate_content.side_effect = _make_api_error(401, "Invalid API key")
 
-    with patch("ml.prelabel_dataset.time.sleep") as mock_sleep:
+    with patch("ml.vlm.prelabel_dataset.time.sleep") as mock_sleep:
         record = labeler.label_crop(
             {
                 "object_id": "pothole_auth_01",

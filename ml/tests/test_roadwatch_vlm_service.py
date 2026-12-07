@@ -12,8 +12,8 @@ from fastapi.testclient import TestClient
 from google.genai import errors as genai_errors
 from PIL import Image
 
-import ml.roadwatch_vlm_service as vlm_mod
-from ml.roadwatch_vlm_service import (
+import ml.vlm.roadwatch_vlm_service as vlm_mod
+from ml.vlm.roadwatch_vlm_service import (
     RoadWatchSeverityService,
     TransientVLMError,
     app,
@@ -66,7 +66,7 @@ def _make_api_error(code: int, message: str = "Simulated API error") -> genai_er
 @pytest.fixture
 def service() -> RoadWatchSeverityService:
     """Instantiate RoadWatchSeverityService with a mocked genai.Client."""
-    with patch("ml.roadwatch_vlm_service.genai.Client") as mock_client_cls:
+    with patch("ml.vlm.roadwatch_vlm_service.genai.Client") as mock_client_cls:
         mock_client = MagicMock()
         mock_client_cls.return_value = mock_client
         svc = RoadWatchSeverityService(
@@ -160,8 +160,8 @@ def test_exponential_backoff_recovers_from_429_and_503(service: RoadWatchSeverit
     ]
 
     with (
-        patch("ml.roadwatch_vlm_service.time.sleep") as mock_sleep,
-        patch("ml.roadwatch_vlm_service.random.uniform", return_value=0.1),
+        patch("ml.vlm.roadwatch_vlm_service.time.sleep") as mock_sleep,
+        patch("ml.vlm.roadwatch_vlm_service.random.uniform", return_value=0.1),
     ):
         assessment, meta = service.assess_bytes(img_bytes, class_name="pothole")
 
@@ -179,7 +179,7 @@ def test_non_transient_401_error_fails_immediately_without_retry(
     img_bytes = _make_png_bytes(64, 64)
     service.client.models.generate_content.side_effect = _make_api_error(401, "API key invalid")
 
-    with patch("ml.roadwatch_vlm_service.time.sleep") as mock_sleep:
+    with patch("ml.vlm.roadwatch_vlm_service.time.sleep") as mock_sleep:
         with pytest.raises(genai_errors.APIError):
             service.assess_bytes(img_bytes, class_name="longitudinal_crack")
 
@@ -193,8 +193,8 @@ def test_exhausted_retries_raises_transient_vlm_error(service: RoadWatchSeverity
     service.client.models.generate_content.side_effect = _make_api_error(503, "Overloaded")
 
     with (
-        patch("ml.roadwatch_vlm_service.time.sleep") as mock_sleep,
-        patch("ml.roadwatch_vlm_service.random.uniform", return_value=0.0),
+        patch("ml.vlm.roadwatch_vlm_service.time.sleep") as mock_sleep,
+        patch("ml.vlm.roadwatch_vlm_service.random.uniform", return_value=0.0),
     ):
         with pytest.raises(TransientVLMError):
             service.assess_bytes(img_bytes, class_name="pothole")
@@ -252,7 +252,7 @@ def test_fastapi_assess_severity_returns_503_on_upstream_outage(
 
     with (
         patch.object(vlm_mod, "_service", service),
-        patch("ml.roadwatch_vlm_service.time.sleep"),
+        patch("ml.vlm.roadwatch_vlm_service.time.sleep"),
     ):
         client = TestClient(app, raise_server_exceptions=False)
         resp = client.post(

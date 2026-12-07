@@ -3,7 +3,7 @@
 We are splitting the 7-class municipal damage crop pool (`10,500` crops total; `3,500` per shard) into 3 disjoint shards so we can run `gemini-3.5-flash-lite` in parallel across 3 separate API keys and merge the results.
 
 ## 1. Prerequisites & Folder Setup
-1. Pull the latest `main` branch so you have `ml/prelabel_dataset.py`.
+1. Pull the latest `main` branch so you have `ml/vlm/prelabel_dataset.py`.
 2. Download **only your assigned bundle** (`shard_2_bundle.zip` or `shard_3_bundle.zip`) and extract it into `RoadWatch/ml/data/` so your directory structure matches:
    ```text
    RoadWatch/
@@ -36,15 +36,15 @@ Use `--concurrency 1` so requests stay smoothly under the free-tier per-minute r
 
 * **Teammate 1 (Shard 1):**
   ```powershell
-  python ml/prelabel_dataset.py --input ml/data/shards/manifest_shard_1_of_3.csv --output-dir ml/data/shard_1_out --concurrency 1
+  python ml/vlm/prelabel_dataset.py --input ml/data/shards/manifest_shard_1_of_3.csv --output-dir ml/data/shard_1_out --concurrency 1
   ```
 * **Teammate 2 (Shard 2):**
   ```powershell
-  python ml/prelabel_dataset.py --input ml/data/shard_2_bundle/manifest_shard_2_of_3.csv --output-dir ml/data/shard_2_out --concurrency 1
+  python ml/vlm/prelabel_dataset.py --input ml/data/shard_2_bundle/manifest_shard_2_of_3.csv --output-dir ml/data/shard_2_out --concurrency 1
   ```
 * **Teammate 3 (Shard 3):**
   ```powershell
-  python ml/prelabel_dataset.py --input ml/data/shard_3_bundle/manifest_shard_3_of_3.csv --output-dir ml/data/shard_3_out --concurrency 1
+  python ml/vlm/prelabel_dataset.py --input ml/data/shard_3_bundle/manifest_shard_3_of_3.csv --output-dir ml/data/shard_3_out --concurrency 1
   ```
 
 ## 4. Daily Quotas, Auto-Resume & Handoff

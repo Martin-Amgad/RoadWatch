@@ -16,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 from PIL import Image
 
-BENCHMARK_SRC = Path(__file__).resolve().parent / "roadwatch_vlm_benchmark" / "src"
+BENCHMARK_SRC = Path(__file__).resolve().parents[1] / "roadwatch_vlm_benchmark" / "src"
 sys.path.insert(0, str(BENCHMARK_SRC))
 
 from crop_objects import compute_padded_crop_box  # noqa: E402
