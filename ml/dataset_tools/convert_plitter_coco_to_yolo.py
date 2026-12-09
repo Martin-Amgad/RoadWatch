@@ -14,7 +14,7 @@ def main() -> None:
     labels_dir = root / "yolo_labels"
     labels_dir.mkdir(parents=True, exist_ok=True)
 
-    json_files = sorted(root.rglob("*.json"))
+    json_files = [root / "annotations" / "10_class_splits" / "annotations_all.json"]
     if not json_files:
         raise FileNotFoundError(f"No COCO JSON files found anywhere under {root}")
 
