@@ -1,11 +1,11 @@
 model: yolov8n.pt
-data: data/datasets/mini/data.yaml
-epochs: 3
+data: data/datasets/full/yolo_full_7class/data.yaml
+epochs: 5
 imgsz: 640
 batch: 16
 seed: 0
 patience: 15
-workers: 2
+workers: 4
 device: 0
 project: runs
-name: mini_test
+name: full_smoke
