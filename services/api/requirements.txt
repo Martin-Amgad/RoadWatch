@@ -8,3 +8,4 @@ httpx==0.28.1
 psycopg[binary]==3.3.9
 psycopg-pool==3.3.3
 python-dotenv==<version from: pip show python-dotenv>
+ultralytics==8.4.228

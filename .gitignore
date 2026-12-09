@@ -99,5 +99,7 @@ coverage/
 *.json
 *.jsonl
 *.txt
+*.pt
+
 
 localfiles/*
