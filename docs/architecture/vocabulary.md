@@ -89,19 +89,20 @@ Coordinate warning: PostGIS points are written in longitude, latitude order. JSO
 ## 8. Error codes (PROPOSED, owner M2)
 Every error response uses the contract's error body and one of these `code` values.
 
-| Code                        | When                                                   |
-| --------------------------- | ------------------------------------------------------ |
-| `invalid_image_type`        | File type is not allowed                               |
-| `image_too_large`           | File exceeds the size limit                            |
-| `unreadable_image`          | File is corrupt or cannot be decoded                   |
-| `invalid_coordinates`       | Latitude or longitude out of range                     |
-| `description_too_long`      | Description exceeds the limit                          |
-| `analysis_not_found`        | Unknown `analysis_id`                                  |
-| `analysis_expired`          | `analysis_id` older than the cleanup window (24 hours) |
-| `invalid_status_transition` | Status change not allowed                              |
-| `unauthorized`              | Missing or wrong staff API key                         |
-| `not_found`                 | Report does not exist                                  |
-| `internal_error`            | Unexpected server error                                |
+| Code                        | HTTP | When                                                                             |
+| --------------------------- | ---- | -------------------------------------------------------------------------------- |
+| `invalid_image_type`        | 415  | Image decoded but is not JPEG or PNG                                             |
+| `image_too_large`           | 413  | File exceeds the size limit                                                      |
+| `unreadable_image`          | 422  | File is corrupt or cannot be decoded                                             |
+| `invalid_coordinates`       | 422  | Latitude or longitude missing, non-numeric, or out of range                      |
+| `description_too_long`      | 422  | Description exceeds the limit                                                    |
+| `invalid_request`           | 422  | Any other malformed request (missing field, bad UUID, bad query, unknown status) |
+| `analysis_not_found`        | 404  | Unknown `analysis_id`, or already used by a report                               |
+| `analysis_expired`          | 410  | `analysis_id` older than the cleanup window (24 hours)                           |
+| `invalid_status_transition` | 409  | Status change not allowed                                                        |
+| `unauthorized`              | 401  | Missing or wrong staff API key                                                   |
+| `not_found`                 | 404  | Report does not exist                                                            |
+| `internal_error`            | 500  | Unexpected server error                                                          |
 
 Limits (maximum image size, allowed types, description length) are set by M2 in the contract and not repeated here.
 
