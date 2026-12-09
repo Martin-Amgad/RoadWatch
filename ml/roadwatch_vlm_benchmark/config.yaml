@@ -134,8 +134,7 @@ datasets:
     images_dir: "images/images"
     labels_dir: "yolo_labels"
     class_mapping:
-      "pile": "trash_pile"
-      "litter": "trash_pile"
+      "trash_pile": "trash_pile"
 
 paths:
   sample_dir: "ml/roadwatch_vlm_benchmark/data/benchmark_sample"
