@@ -1,7 +1,7 @@
 """Stage-2 RoadWatch severity inference service for YOLO detections and crops.
 
 Loads a trained PyTorch/timm checkpoint (default:
-`ml/data/runs/severity_convnext_tiny_uncond/best_severity_model.pt`) and predicts
+`ml/runs/severity_convnext_tiny_v2/best_severity_model.pt`) and predicts
 `low` / `medium` / `high` severity with calibrated probabilities.
 
 Can be imported directly into the YOLO detection pipeline (`SeverityPredictor`)
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Sequence
@@ -20,11 +21,24 @@ import torch
 from PIL import Image
 from torchvision import transforms
 
-from train_severity_classifier import CANONICAL_CLASSES, SEVERITY_NAMES, SeverityClassifier
+try:
+    from ml.severity.train_severity_classifier import (
+        CANONICAL_CLASSES,
+        SEVERITY_NAMES,
+        SeverityClassifier,
+    )
+except ImportError:
+    from train_severity_classifier import (
+        CANONICAL_CLASSES,
+        SEVERITY_NAMES,
+        SeverityClassifier,
+    )
+
+logger = logging.getLogger("roadwatch.severity_predictor")
 
 CLASS_TO_ID = {name: idx for idx, name in enumerate(CANONICAL_CLASSES)}
-DEFAULT_CHECKPOINT = Path("ml/data/runs/severity_convnext_tiny_uncond/best_severity_model.pt")
-DEFAULT_PAD_FRACTION = 0.12
+DEFAULT_CHECKPOINT = Path("ml/runs/severity_convnext_tiny_v2/best_severity_model.pt")
+DEFAULT_PAD_FRACTION = 0.25
 
 
 @dataclass(frozen=True)
@@ -109,9 +123,19 @@ class SeverityPredictor:
 
     def _resolve_class_id(self, class_name: str | None) -> int:
         if not class_name:
+            if self.use_class_conditioning:
+                logger.warning(
+                    "Class-conditioned severity model invoked without `class_name`; "
+                    "defaulting to class_id=0 (%s).",
+                    CANONICAL_CLASSES[0],
+                )
             return 0
         norm = class_name.strip().lower()
-        return CLASS_TO_ID.get(norm, 0)
+        if norm not in CLASS_TO_ID:
+            raise ValueError(
+                f"Unknown damage class '{class_name}'. Expected one of: {CANONICAL_CLASSES}"
+            )
+        return CLASS_TO_ID[norm]
 
     def _decode_probs(self, probs_row: list[float]) -> SeverityPrediction:
         p_low, p_med, p_high = probs_row
@@ -154,7 +178,7 @@ class SeverityPredictor:
                 raise ValueError("`class_names` length must match `crops` length.")
             cls_ids = [self._resolve_class_id(c) for c in class_names]
         else:
-            cls_ids = [0] * len(crops)
+            cls_ids = [self._resolve_class_id(None) for _ in crops]
 
         cls_tensor = torch.tensor(cls_ids, dtype=torch.long, device=self.device)
 
@@ -219,6 +243,7 @@ def main() -> None:
         help="Optional pixel bounding box [x1 y1 x2 y2] if --image is a full scene.",
     )
     parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
+    parser.add_argument("--pad-fraction", type=float, default=DEFAULT_PAD_FRACTION)
     parser.add_argument("--medium-threshold", type=float, default=None)
     parser.add_argument("--cpu", action="store_true")
     args = parser.parse_args()
@@ -226,6 +251,7 @@ def main() -> None:
     predictor = SeverityPredictor(
         checkpoint_path=args.checkpoint,
         device="cpu" if args.cpu else None,
+        pad_fraction=args.pad_fraction,
         medium_threshold=args.medium_threshold,
     )
 

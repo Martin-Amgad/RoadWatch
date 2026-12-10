@@ -1,8 +1,10 @@
 # Machine Learning
 
 This directory contains RoadWatch's ML components, dataset workflows, and
-experiments. Dataset inputs and generated outputs stay under `data/`; do not
-commit raw datasets or model weights.
+experiments. Datasets and VLM pre-labeling artifacts live under `data/`; model
+training and evaluation runs live under `runs/`, and benchmark outputs remain
+under `roadwatch_vlm_benchmark/results/`. Do not commit raw datasets or model
+weights.
 
 ## Structure
 
@@ -11,9 +13,11 @@ ml/
 ├── clustering/             # Geographic duplicate-candidate clustering
 ├── damage_detection/        # Road-damage detection and training data
 ├── dataset_tools/           # Dataset conversion, preparation, and splitting CLIs
-├── data/                    # Local datasets, manifests, and generated outputs
+├── data/                    # Local datasets, manifests, and workflow outputs
 ├── docs/                    # ML workflow guides
 ├── roadwatch_vlm_benchmark/ # Standalone VLM severity evaluation pipeline
+├── runs/                    # Local model checkpoints and run outputs
+│   └── archive/             # Retained outputs from older runs
 ├── severity/                # Severity rules and classifier training
 ├── tests/                   # ML-focused tests
 └── vlm/                     # VLM pre-labeling tools and severity service

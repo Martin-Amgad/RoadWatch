@@ -120,7 +120,6 @@ ml/roadwatch_vlm_benchmark/
 ├── README.md
 ├── config.yaml
 ├── requirements.txt
-├── run_benchmark.py                 # Duplicate runner; use src/run_benchmark.py
 ├── prompts/
 │   └── severity_prompt.txt          # Prompt with the required {CLASS_NAME} placeholder
 ├── src/
@@ -172,8 +171,7 @@ Important files to understand:
   completed reference labels. The adjudication script rewrites the latter.
 - **`results/`** — generated and resumable outputs, not source inputs.
 
-The top-level `run_benchmark.py` is a second copy of the runner. The commands in
-this guide use `src/run_benchmark.py`, which is the version imported by the
+Use `src/run_benchmark.py` for benchmark execution; it is also imported by the
 other `src` pipeline scripts. `src/evaluate.py` and `src/cost_analysis.py` are
 empty placeholders; use `src/evaluate_benchmark.py` for evaluation.
 

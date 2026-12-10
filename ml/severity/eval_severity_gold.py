@@ -1,7 +1,7 @@
-"""Evaluate the trained RoadWatch PyTorch/timm severity classifier on the 150-object gold benchmark.
+﻿"""Evaluate the trained RoadWatch PyTorch/timm severity classifier on the 150-object gold benchmark.
 
 Reads:
-- Checkpoint: ml/data/runs/severity_convnext_tiny/best_severity_model.pt
+- Checkpoint: ml/runs/severity_convnext_tiny_v2/best_severity_model.pt
 - Benchmark manifest & gold labels from ml/roadwatch_vlm_benchmark/
 """
 
@@ -92,7 +92,7 @@ def main() -> None:
     parser.add_argument(
         "--checkpoint",
         type=Path,
-        default=Path("ml/data/runs/severity_convnext_tiny/best_severity_model.pt"),
+        default=Path("ml/runs/severity_convnext_tiny_v2/best_severity_model.pt"),
     )
     parser.add_argument(
         "--benchmark-dir",
@@ -107,7 +107,7 @@ def main() -> None:
     parser.add_argument(
         "--out-csv",
         type=Path,
-        default=Path("ml/data/runs/severity_convnext_tiny/gold_benchmark_predictions.csv"),
+        default=Path("ml/runs/severity_convnext_tiny_v2/gold_benchmark_predictions.csv"),
     )
     parser.add_argument("--cpu", action="store_true")
     args = parser.parse_args()
