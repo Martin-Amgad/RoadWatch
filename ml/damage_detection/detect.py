@@ -13,7 +13,7 @@ from ultralytics import YOLO
 
 WEIGHTS_ENV_VARIABLE = "DETECTOR_WEIGHTS"
 CLASSES_FILE = Path(__file__).with_name("classes.yaml")
-CONFIDENCE_THRESHOLD = 0.25
+CONFIDENCE_THRESHOLD = 0.175
 IMAGE_SIZE_PX = 640
 
 
@@ -55,7 +55,9 @@ def load_model() -> YOLO:
 
 def _decode_image(image_bytes: bytes) -> np.ndarray:
     with Image.open(io.BytesIO(image_bytes)) as image:
-        return np.array(image.convert("RGB"))
+        # YOLO expects BGR format when passing numpy arrays
+        rgb_image = np.array(image.convert("RGB"))
+        return rgb_image[:, :, ::-1].copy()  # Convert RGB to BGR
 
 
 def _build_detection(
