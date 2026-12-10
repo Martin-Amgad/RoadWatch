@@ -9,17 +9,17 @@ We are manually labeling **50 road-damage objects** (10 per damage category) to 
 ---
 
 ## 2. Where Your Files Are
-All files are located inside `ml/roadwatch_vlm_benchmark/data/reference/`:
+All files are located inside `ml/vlm/benchmark/data/reference/`:
 
 * **`human_labels.csv`** — Your grading spreadsheet (100 rows total: 50 rows per annotator, shuffled in independent random order).
 * **`reference_contact_sheet.jpg`** — Visual overview of all 50 crops with their `object_id` labels.
-* **Individual crop images** — Stored in `ml/roadwatch_vlm_benchmark/data/benchmark_sample/crops/` (exact path listed in the `crop_path` column of `human_labels.csv`).
+* **Individual crop images** — Stored in `ml/vlm/benchmark/data/benchmark_sample/crops/` (exact path listed in the `crop_path` column of `human_labels.csv`).
 
 ---
 
 ## 3. Step-by-Step Workflow
 
-1. Open `ml/roadwatch_vlm_benchmark/data/reference/human_labels.csv` (in Excel, VS Code, or LibreOffice Calc).
+1. Open `ml/vlm/benchmark/data/reference/human_labels.csv` (in Excel, VS Code, or LibreOffice Calc).
 2. Filter the `annotator_id` column so you **only see your assigned rows** (50 rows). **Do not look at the other annotator's rows.**
 3. For each row:
    * Open the image listed in `crop_path` (inspect the full-resolution crop, not just the small contact-sheet thumbnail).

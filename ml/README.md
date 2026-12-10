@@ -2,9 +2,9 @@
 
 This directory contains RoadWatch's ML components, dataset workflows, and
 experiments. Datasets and VLM pre-labeling artifacts live under `data/`; model
-training and evaluation runs live under `runs/`, and benchmark outputs remain
-under `roadwatch_vlm_benchmark/results/`. Do not commit raw datasets or model
-weights.
+training and evaluation runs live under `severity/runs/`, and benchmark
+outputs remain under `vlm/benchmark/results/`. Do not commit raw datasets or
+model weights.
 
 ## Structure
 
@@ -15,12 +15,11 @@ ml/
 ├── dataset_tools/           # Dataset conversion, preparation, and splitting CLIs
 ├── data/                    # Local datasets, manifests, and workflow outputs
 ├── docs/                    # ML workflow guides
-├── roadwatch_vlm_benchmark/ # Standalone VLM severity evaluation pipeline
-├── runs/                    # Local model checkpoints and run outputs
-│   └── archive/             # Retained outputs from older runs
 ├── severity/                # Severity rules and classifier training
+│   └── runs/                # Model checkpoints and runs (older runs in archive/)
 ├── tests/                   # ML-focused tests
 └── vlm/                     # VLM pre-labeling tools and severity service
+    └── benchmark/           # VLM severity evaluation pipeline
 ```
 
 Run commands from the repository root so their existing `ml/data/...` paths
@@ -31,5 +30,5 @@ python ml/vlm/prelabel_dataset.py --input ml/data/shards/manifest_shard_1_of_3.c
 ```
 
 See [docs/VLM Pre-Labeling Sprint Guide.md](docs/VLM%20Pre-Labeling%20Sprint%20Guide.md)
-for the shard workflow and [roadwatch_vlm_benchmark/README.md](roadwatch_vlm_benchmark/README.md)
+for the shard workflow and [vlm/benchmark/README.md](vlm/benchmark/README.md)
 for benchmark setup and execution.

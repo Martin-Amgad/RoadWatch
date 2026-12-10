@@ -1,6 +1,6 @@
 """Build a small, balanced 7-class full-image YOLO dataset for team prototyping.
 
-Reads ml/roadwatch_vlm_benchmark/config.yaml, excludes the 150 benchmark source
+Reads ml/vlm/benchmark/config.yaml, excludes the 150 benchmark source
 images, samples full images across all 7 canonical classes, remaps every YOLO
 bounding box to canonical IDs (0..6), writes train/val splits + data.yaml,
 and optionally zips the output folder for easy sharing.
@@ -53,12 +53,12 @@ def main() -> None:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("ml/roadwatch_vlm_benchmark/config.yaml"),
+        default=Path("ml/vlm/benchmark/config.yaml"),
     )
     parser.add_argument(
         "--benchmark-manifest",
         type=Path,
-        default=Path("ml/roadwatch_vlm_benchmark/data/benchmark_sample/sample_manifest.csv"),
+        default=Path("ml/vlm/benchmark/data/benchmark_sample/sample_manifest.csv"),
     )
     parser.add_argument(
         "--out-dir",

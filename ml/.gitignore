@@ -1,13 +1,13 @@
 # Ignore image files in the local benchmark data, but keep manifests and reports.
-/roadwatch_vlm_benchmark/data/**/*.jpg
-/roadwatch_vlm_benchmark/data/**/*.jpeg
-/roadwatch_vlm_benchmark/data/**/*.png
-/roadwatch_vlm_benchmark/data/**/*.webp
-/roadwatch_vlm_benchmark/data/**/*.bmp
-/roadwatch_vlm_benchmark/data/**/*.tif
-/roadwatch_vlm_benchmark/data/**/*.tiff
+/vlm/benchmark/data/**/*.jpg
+/vlm/benchmark/data/**/*.jpeg
+/vlm/benchmark/data/**/*.png
+/vlm/benchmark/data/**/*.webp
+/vlm/benchmark/data/**/*.bmp
+/vlm/benchmark/data/**/*.tif
+/vlm/benchmark/data/**/*.tiff
 
 # Keep generated model outputs and human ground-truth labels local.
-/roadwatch_vlm_benchmark/results/
-/roadwatch_vlm_benchmark/data/reference/human_labels.csv
-/roadwatch_vlm_benchmark/data/reference/adjudicated_labels.csv
+/vlm/benchmark/results/
+/vlm/benchmark/data/reference/human_labels.csv
+/vlm/benchmark/data/reference/adjudicated_labels.csv

@@ -234,7 +234,7 @@ def main() -> None:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("ml/roadwatch_vlm_benchmark/config.yaml"),
+        default=Path("ml/vlm/benchmark/config.yaml"),
     )
     parser.add_argument(
         "--out-dir",

@@ -2,10 +2,10 @@
 
 - **Timestamp (UTC):** 2026-12-01T16:18:59Z
 - **Status:** PASSED
-- **Manifest Path:** `ml\roadwatch_vlm_benchmark\data\benchmark_sample\sample_manifest.csv`
+- **Manifest Path:** `ml\vlm\benchmark\data\benchmark_sample\sample_manifest.csv`
 - **Total Objects:** 150 (Expected: 150)
 - **Valid Verified Crops:** 150
-- **Contact Sheet:** `ml\roadwatch_vlm_benchmark\data\benchmark_sample\contact_sheet.jpg`
+- **Contact Sheet:** `ml\vlm\benchmark\data\benchmark_sample\contact_sheet.jpg`
 
 ## Per-Class Counts
 

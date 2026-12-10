@@ -1,6 +1,6 @@
 """Extract context-padded defect crops across configured datasets for VLM pre-labeling.
 
-Reuses dataset definitions and class mappings from ml/roadwatch_vlm_benchmark/config.yaml,
+Reuses dataset definitions and class mappings from ml/vlm/benchmark/config.yaml,
 excludes all source images present in the 150-object benchmark manifest to prevent leakage,
 deduplicates exact images (SHA-256) and Roboflow (.rf.) augmented copies, scans all
 available splits (train/valid/val/test), filters out crops smaller than 32x32px, and
@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 from PIL import Image
 
-BENCHMARK_SRC = Path(__file__).resolve().parents[1] / "roadwatch_vlm_benchmark" / "src"
+BENCHMARK_SRC = Path(__file__).resolve().parents[1] / "vlm" / "benchmark" / "src"
 sys.path.insert(0, str(BENCHMARK_SRC))
 
 from crop_objects import compute_padded_crop_box  # noqa: E402
@@ -299,7 +299,7 @@ def main() -> None:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("ml/roadwatch_vlm_benchmark/config.yaml"),
+        default=Path("ml/vlm/benchmark/config.yaml"),
         help="Path to benchmark config.yaml containing dataset mappings.",
     )
     parser.add_argument(

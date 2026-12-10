@@ -17,7 +17,7 @@ def main() -> None:
     parser.add_argument("--annotator", required=True, choices=["annotator_1", "annotator_2"])
     parser.add_argument(
         "--csv",
-        default="ml/roadwatch_vlm_benchmark/data/reference/human_labels.csv",
+        default="ml/vlm/benchmark/data/reference/human_labels.csv",
     )
     args = parser.parse_args()
 

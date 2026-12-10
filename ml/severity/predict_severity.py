@@ -1,7 +1,7 @@
 """Stage-2 RoadWatch severity inference service for YOLO detections and crops.
 
 Loads a trained PyTorch/timm checkpoint (default:
-`ml/runs/severity_convnext_tiny_v2/best_severity_model.pt`) and predicts
+`ml/severity/runs/severity_convnext_tiny_v2/best_severity_model.pt`) and predicts
 `low` / `medium` / `high` severity with calibrated probabilities.
 
 Can be imported directly into the YOLO detection pipeline (`SeverityPredictor`)
@@ -37,7 +37,9 @@ except ImportError:
 logger = logging.getLogger("roadwatch.severity_predictor")
 
 CLASS_TO_ID = {name: idx for idx, name in enumerate(CANONICAL_CLASSES)}
-DEFAULT_CHECKPOINT = Path("ml/runs/severity_convnext_tiny_v2/best_severity_model.pt")
+DEFAULT_CHECKPOINT = Path(
+    "ml/severity/runs/severity_convnext_tiny_v2/best_severity_model.pt"
+)
 DEFAULT_PAD_FRACTION = 0.25
 
 

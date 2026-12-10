@@ -347,7 +347,7 @@ def main() -> None:
     parser.add_argument(
         "--config",
         type=str,
-        default="ml/roadwatch_vlm_benchmark/config.yaml",
+        default="ml/vlm/benchmark/config.yaml",
         help="Path to config.yaml",
     )
     parser.add_argument(

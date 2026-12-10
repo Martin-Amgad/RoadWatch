@@ -47,7 +47,7 @@ Read these before treating a run as complete:
   entry from a separate run configuration.
 - **India is included by configuration but set aside in the exclusion log.**
   `config.yaml` includes `N-RDD2024_india`, while
-  [`data/datasets/EXCLUSION_LOG.md`](../../data/datasets/EXCLUSION_LOG.md)
+  [`data/datasets/EXCLUSION_LOG.md`](../../../data/datasets/EXCLUSION_LOG.md)
   records the India subset as provisionally set aside due to annotation quality.
   Decide which policy applies before producing a result intended for sharing.
 - **Estimated API costs are not currently populated.** `vlm_providers.py` reads
@@ -116,7 +116,7 @@ evaluation outputs.
 ## 4. Folder and file map
 
 ```text
-ml/roadwatch_vlm_benchmark/
+ml/vlm/benchmark/
 ├── README.md
 ├── config.yaml
 ├── requirements.txt
@@ -198,7 +198,7 @@ python --version
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -r .\ml\roadwatch_vlm_benchmark\requirements.txt
+python -m pip install -r .\ml\vlm\benchmark\requirements.txt
 python -m pip check
 ```
 
@@ -215,7 +215,7 @@ lockfile, so two installs made at different times can resolve different
 versions. Record the installed versions for a published experiment:
 
 ```powershell
-python -m pip freeze > .\ml\roadwatch_vlm_benchmark\environment-freeze.txt
+python -m pip freeze > .\ml\vlm\benchmark\environment-freeze.txt
 ```
 
 Do not commit a local environment freeze unless it is intentionally part of the
@@ -270,7 +270,7 @@ The current configuration points to:
 There is **no download/extraction/conversion script** in this folder. Obtain
 approved copies, review their licenses, and arrange the files in the exact
 paths below. Do not commit raw datasets; see the repository's
-[`data/README.md`](../../data/README.md) for its data-handling rules.
+[`data/README.md`](../../../data/README.md) for its data-handling rules.
 
 ### Required directory layout
 
@@ -332,7 +332,7 @@ First check that the required configured folders exist. The sampling script
 also logs how many label files it scans for each dataset:
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\prepare_sample.py --config .\ml\roadwatch_vlm_benchmark\config.yaml
+python .\ml\vlm\benchmark\src\prepare_sample.py --config .\ml\vlm\benchmark\config.yaml
 ```
 
 If it reports a class shortage, it writes a manifest and then exits with an
@@ -404,20 +404,20 @@ repository root in the checked-in config. Important output entries:
 
 ```yaml
 paths:
-  manifest_file: ml/roadwatch_vlm_benchmark/data/benchmark_sample/sample_manifest.csv
-  crops_dir: ml/roadwatch_vlm_benchmark/data/benchmark_sample/crops
-  human_labels: ml/roadwatch_vlm_benchmark/data/reference/human_labels.csv
-  adjudicated_labels: ml/roadwatch_vlm_benchmark/data/reference/adjudicated_labels.csv
-  predictions_dir: ml/roadwatch_vlm_benchmark/results/predictions
-  evaluation_dir: ml/roadwatch_vlm_benchmark/results/evaluation
-  final_dir: ml/roadwatch_vlm_benchmark/results/final
+  manifest_file: ml/vlm/benchmark/data/benchmark_sample/sample_manifest.csv
+  crops_dir: ml/vlm/benchmark/data/benchmark_sample/crops
+  human_labels: ml/vlm/benchmark/data/reference/human_labels.csv
+  adjudicated_labels: ml/vlm/benchmark/data/reference/adjudicated_labels.csv
+  predictions_dir: ml/vlm/benchmark/results/predictions
+  evaluation_dir: ml/vlm/benchmark/results/evaluation
+  final_dir: ml/vlm/benchmark/results/final
 ```
 
 If you change these, keep every pipeline step pointed at the same config.
 For a separate experiment, copy the file and give it separate paths:
 
 ```powershell
-Copy-Item .\ml\roadwatch_vlm_benchmark\config.yaml .\ml\roadwatch_vlm_benchmark\config_experiment.yaml
+Copy-Item .\ml\vlm\benchmark\config.yaml .\ml\vlm\benchmark\config_experiment.yaml
 ```
 
 Edit `config_experiment.yaml` before using it. In particular, change the
@@ -477,7 +477,7 @@ need API keys just to build and validate the sample or prepare human labels.
 ### Step 2: Build the 150-object manifest
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\prepare_sample.py --config .\ml\roadwatch_vlm_benchmark\config.yaml
+python .\ml\vlm\benchmark\src\prepare_sample.py --config .\ml\vlm\benchmark\config.yaml
 ```
 
 Reads every configured dataset's `data.yaml`, images, and YOLO `.txt` labels;
@@ -488,7 +488,7 @@ as selected by `config.yaml`. The generated IDs follow
 ### Step 3: Generate padded crops
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\crop_objects.py --config .\ml\roadwatch_vlm_benchmark\config.yaml
+python .\ml\vlm\benchmark\src\crop_objects.py --config .\ml\vlm\benchmark\config.yaml
 ```
 
 Reads the manifest and source images, creates native-size RGB JPEG crops with
@@ -498,7 +498,7 @@ overwrites crop files with the same object IDs.
 ### Step 4: Validate the sample
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\validate_sample.py --config .\ml\roadwatch_vlm_benchmark\config.yaml
+python .\ml\vlm\benchmark\src\validate_sample.py --config .\ml\vlm\benchmark\config.yaml
 ```
 
 Checks required manifest columns, duplicate IDs, expected object counts per
@@ -513,7 +513,7 @@ Create the two independently shuffled annotation sheets and the 50-crop
 reference contact sheet:
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\prepare_reference_set.py --config .\ml\roadwatch_vlm_benchmark\config.yaml --per-class 10 --annotators annotator_1 annotator_2
+python .\ml\vlm\benchmark\src\prepare_reference_set.py --config .\ml\vlm\benchmark\config.yaml --per-class 10 --annotators annotator_1 annotator_2
 ```
 
 This creates 100 rows in `human_labels.csv` (50 objects per annotator) and 50
@@ -525,8 +525,8 @@ On Windows, the interactive helper opens each crop with the system image
 viewer, accepts severity keys, and saves after each entry:
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\label_helper.py --annotator annotator_1
-python .\ml\roadwatch_vlm_benchmark\src\label_helper.py --annotator annotator_2
+python .\ml\vlm\benchmark\src\label_helper.py --annotator annotator_1
+python .\ml\vlm\benchmark\src\label_helper.py --annotator annotator_2
 ```
 
 The helper is Windows-specific because it uses `os.startfile`. Alternatively,
@@ -541,13 +541,13 @@ This sends one API request to each configured model using the first crop in the
 manifest. It does not save prediction output:
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\test_connections.py --config .\ml\roadwatch_vlm_benchmark\config.yaml
+python .\ml\vlm\benchmark\src\test_connections.py --config .\ml\vlm\benchmark\config.yaml
 ```
 
 Optionally select a particular manifest object:
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\test_connections.py --config .\ml\roadwatch_vlm_benchmark\config.yaml --object-id pothole_0001
+python .\ml\vlm\benchmark\src\test_connections.py --config .\ml\vlm\benchmark\config.yaml --object-id pothole_0001
 ```
 
 This step requires a valid API key for every configured model, a prepared
@@ -562,9 +562,9 @@ requests. Follow provider quotas; increase `--sleep` or use `--limit` to pace
 or divide a run.
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\run_benchmark.py --config .\ml\roadwatch_vlm_benchmark\config.yaml --model gemini_flash --sleep 2
-python .\ml\roadwatch_vlm_benchmark\src\run_benchmark.py --config .\ml\roadwatch_vlm_benchmark\config.yaml --model qwen_vision_groq --sleep 2
-python .\ml\roadwatch_vlm_benchmark\src\run_benchmark.py --config .\ml\roadwatch_vlm_benchmark\config.yaml --model gemma4_ai_studio --sleep 2
+python .\ml\vlm\benchmark\src\run_benchmark.py --config .\ml\vlm\benchmark\config.yaml --model gemini_flash --sleep 2
+python .\ml\vlm\benchmark\src\run_benchmark.py --config .\ml\vlm\benchmark\config.yaml --model qwen_vision_groq --sleep 2
+python .\ml\vlm\benchmark\src\run_benchmark.py --config .\ml\vlm\benchmark\config.yaml --model gemma4_ai_studio --sleep 2
 ```
 
 To try a small batch first, add `--limit 5` to a command. Later run the command
@@ -573,7 +573,7 @@ are skipped. Rows with `api_error` or `schema_error` are also skipped by
 default; retry those rows with:
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\run_benchmark.py --config .\ml\roadwatch_vlm_benchmark\config.yaml --model gemini_flash --retry-errors --sleep 2
+python .\ml\vlm\benchmark\src\run_benchmark.py --config .\ml\vlm\benchmark\config.yaml --model gemini_flash --retry-errors --sleep 2
 ```
 
 Repeat for another model if needed. The runner writes a JSONL record as it
@@ -588,7 +588,7 @@ twice to each configured model (up to 120 requests total with three models).
 Run after crops have passed validation:
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\repeatability_test.py --config .\ml\roadwatch_vlm_benchmark\config.yaml --sleep 2
+python .\ml\vlm\benchmark\src\repeatability_test.py --config .\ml\vlm\benchmark\config.yaml --sleep 2
 ```
 
 To run only one model, add `--model gemini_flash`. It resumes completed
@@ -600,7 +600,7 @@ After both annotators have filled all 50 rows, generate the initial
 adjudicated-label file:
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\adjudicate_reference.py --config .\ml\roadwatch_vlm_benchmark\config.yaml
+python .\ml\vlm\benchmark\src\adjudicate_reference.py --config .\ml\vlm\benchmark\config.yaml
 ```
 
 The script requires exactly two annotators, identical object-ID sets, no blank
@@ -617,8 +617,8 @@ Run evaluation only after the manifest, adjudicated labels, and model
 predictions exist:
 
 ```powershell
-python .\ml\roadwatch_vlm_benchmark\src\evaluate_benchmark.py --config .\ml\roadwatch_vlm_benchmark\config.yaml
-python .\ml\roadwatch_vlm_benchmark\src\generate_report.py --config .\ml\roadwatch_vlm_benchmark\config.yaml
+python .\ml\vlm\benchmark\src\evaluate_benchmark.py --config .\ml\vlm\benchmark\config.yaml
+python .\ml\vlm\benchmark\src\generate_report.py --config .\ml\vlm\benchmark\config.yaml
 ```
 
 Evaluation can score the valid predictions that are present; it does not fail
@@ -726,7 +726,7 @@ Do not interpret missing costs as free API calls.
 
 | Symptom | Likely cause | What to check/do |
 | --- | --- | --- |
-| `ModuleNotFoundError` | Wrong Python environment or dependencies not installed | Activate `.venv`; run `python -m pip install -r .\ml\roadwatch_vlm_benchmark\requirements.txt`. |
+| `ModuleNotFoundError` | Wrong Python environment or dependencies not installed | Activate `.venv`; run `python -m pip install -r .\ml\vlm\benchmark\requirements.txt`. |
 | `Configuration file not found` or missing `data.yaml` | Command run outside the repository root, or source dataset not in the configured path | `Set-Location` to the repo root; compare `root`, `data_yaml`, `images_dir`, and `labels_dir` in `config.yaml` to disk. |
 | Dataset logs show zero label files | Wrong label directory, nested rather than flat labels, non-`.txt` labels, or a source such as Attain WS v2 with XML annotations | Provide the expected YOLO `.txt` format in the configured directory or remove/convert that source for this experiment. |
 | `SHORTAGE REPORT` / class has fewer than 30 selected | Too few matching class labels, incorrect source class names/IDs, unrecognized label format, or missing matching images | Check each `data.yaml` `names` list, `class_mapping`, label file class IDs, shared image/label stems, and source counts. |

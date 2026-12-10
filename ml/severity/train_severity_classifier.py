@@ -454,7 +454,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Train RoadWatch severity classifier with PyTorch + timm.")
     parser.add_argument("--train-csv", type=Path, default=Path("ml/data/severity_dataset/train.csv"))
     parser.add_argument("--val-csv", type=Path, default=Path("ml/data/severity_dataset/val.csv"))
-    parser.add_argument("--output-dir", type=Path, default=Path("ml/runs/severity_convnext_tiny"))
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("ml/severity/runs/severity_convnext_tiny"),
+    )
     parser.add_argument("--backbone", type=str, default="convnext_tiny")
     parser.add_argument("--img-size", type=int, default=224)
     parser.add_argument("--batch-size", type=int, default=32)

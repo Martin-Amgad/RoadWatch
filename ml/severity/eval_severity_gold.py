@@ -1,8 +1,8 @@
 ﻿"""Evaluate the trained RoadWatch PyTorch/timm severity classifier on the 150-object gold benchmark.
 
 Reads:
-- Checkpoint: ml/runs/severity_convnext_tiny_v2/best_severity_model.pt
-- Benchmark manifest & gold labels from ml/roadwatch_vlm_benchmark/
+- Checkpoint: ml/severity/runs/severity_convnext_tiny_v2/best_severity_model.pt
+- Benchmark manifest & gold labels from ml/vlm/benchmark/
 """
 
 from __future__ import annotations
@@ -88,26 +88,30 @@ def resolve_gold_dataframe(benchmark_dir: Path, gold_csv: Path | None = None) ->
 
 @torch.no_grad()
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate trained severity classifier on 150-object gold set.")
+    parser = argparse.ArgumentParser(
+        description="Evaluate trained severity classifier on 150-object gold set."
+    )
     parser.add_argument(
         "--checkpoint",
         type=Path,
-        default=Path("ml/runs/severity_convnext_tiny_v2/best_severity_model.pt"),
+        default=Path(
+            "ml/severity/runs/severity_convnext_tiny_v2/best_severity_model.pt"
+        ),
     )
     parser.add_argument(
         "--benchmark-dir",
         type=Path,
-        default=Path("ml/roadwatch_vlm_benchmark"),
+        default=Path("ml/vlm/benchmark"),
     )
     parser.add_argument(
         "--gold-csv",
         type=Path,
-        default=Path("ml/roadwatch_vlm_benchmark/data/reference/adjudicated_labels.csv"),
+        default=Path("ml/vlm/benchmark/data/reference/adjudicated_labels.csv"),
     )
     parser.add_argument(
         "--out-csv",
         type=Path,
-        default=Path("ml/runs/severity_convnext_tiny_v2/gold_benchmark_predictions.csv"),
+        default=Path("ml/severity/runs/severity_convnext_tiny_v2/gold_benchmark_predictions.csv"),
     )
     parser.add_argument("--cpu", action="store_true")
     args = parser.parse_args()
