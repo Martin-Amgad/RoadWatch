@@ -1,97 +1,101 @@
+from pathlib import Path
+
 import pytest
+import torch
+from PIL import Image
 
-from ml.severity.severity import severity
-
-IMAGE_SIZE = (1000, 1000)
-
-
-def detection(
-    class_name: str = "pothole", confidence: float = 1.0, area: float = 0.20
-) -> dict:
-    height = area * IMAGE_SIZE[1]
-    return {
-        "class_name": class_name,
-        "confidence": confidence,
-        "bbox": [0.0, 0.0, float(IMAGE_SIZE[0]), height],
-    }
-
-
-def test_no_detection_is_none_with_zero_score() -> None:
-    assert severity([], *IMAGE_SIZE) == {"label": "None", "score": 0.0}
-
-
-@pytest.mark.parametrize(
-    ("class_name", "expected"),
-    [
-        ("pothole", {"label": "High", "score": 1.0}),
-        ("alligator_crack", {"label": "High", "score": 0.9}),
-        ("transverse_crack", {"label": "High", "score": 0.6}),
-        ("longitudinal_crack", {"label": "Medium", "score": 0.5}),
-    ],
+from ml.severity.predict_severity import (
+    DEFAULT_CHECKPOINT,
+    DEFAULT_PAD_FRACTION,
+    SeverityPredictor,
+    crop_with_padding,
 )
-def test_category_weights(class_name: str, expected: dict) -> None:
-    assert severity([detection(class_name)], *IMAGE_SIZE) == expected
-
-
-@pytest.mark.parametrize(
-    ("area", "score"),
-    [(0.049, 0.5), (0.05, 0.75), (0.149, 0.75), (0.15, 1.0)],
+from ml.severity.train_severity_classifier import (
+    CANONICAL_CLASSES,
+    SEVERITY_NAMES,
+    SeverityClassifier,
 )
-def test_area_band_boundaries(area: float, score: float) -> None:
-    assert severity([detection(area=area)], *IMAGE_SIZE)["score"] == score
 
 
-@pytest.mark.parametrize(
-    ("confidence", "label"),
-    [(0.55, "High"), (0.549, "Medium"), (0.30, "Medium"), (0.299, "Low")],
-)
-def test_label_thresholds(confidence: float, label: str) -> None:
-    result = severity([detection(confidence=confidence)], *IMAGE_SIZE)
+@pytest.fixture()
+def dummy_v2_checkpoint(tmp_path: Path) -> Path:
+    model = SeverityClassifier(
+        backbone_name="convnext_tiny",
+        num_severities=len(SEVERITY_NAMES),
+        num_damage_classes=len(CANONICAL_CLASSES),
+        use_class_conditioning=True,
+        pretrained=False,
+    )
+    ckpt_path = tmp_path / "best_severity_model.pt"
+    torch.save(
+        {
+            "backbone": "convnext_tiny",
+            "use_class_conditioning": True,
+            "img_size": 224,
+            "model_state_dict": model.state_dict(),
+        },
+        ckpt_path,
+    )
+    return ckpt_path
 
-    assert result["label"] == label
+
+def test_default_config_points_to_v2_and_quarter_padding() -> None:
+    assert DEFAULT_CHECKPOINT == Path(
+        "ml/severity/runs/severity_convnext_tiny_v2/best_severity_model.pt"
+    )
+    assert DEFAULT_PAD_FRACTION == pytest.approx(0.25)
 
 
-def test_highest_scoring_detection_decides() -> None:
-    items = [
-        detection("longitudinal_crack", 0.9, 0.01),
-        detection("alligator_crack", 0.8, 0.30),
-        detection("pothole", 0.4, 0.01),
+def test_crop_with_padding_expands_by_25_percent_and_clips() -> None:
+    img = Image.new("RGB", (200, 200), color=(120, 120, 120))
+    cropped = crop_with_padding(img, [80, 80, 120, 120], pad_fraction=0.25)
+    assert cropped.size == (60, 60)
+
+    clipped = crop_with_padding(img, [0, 0, 40, 40], pad_fraction=0.25)
+    assert clipped.size == (50, 50)
+
+
+def test_predict_detections_enriches_yolo_dicts(dummy_v2_checkpoint: Path) -> None:
+    predictor = SeverityPredictor(checkpoint_path=dummy_v2_checkpoint, device="cpu")
+    scene = Image.new("RGB", (640, 480), color=(90, 90, 90))
+    detections = [
+        {"class_name": "pothole", "confidence": 0.92, "bbox": [100.0, 120.0, 220.0, 240.0]},
+        {"class_name": "drainage_issues", "confidence": 0.85, "bbox": [300.0, 200.0, 420.0, 320.0]},
     ]
 
-    result = severity(items, *IMAGE_SIZE)
+    enriched = predictor.predict_detections(scene, detections)
 
-    assert result == {"label": "High", "score": pytest.approx(0.72)}
-
-
-def test_many_small_detections_do_not_add_up() -> None:
-    one = detection(confidence=0.5, area=0.01)
-
-    assert severity([one] * 10, *IMAGE_SIZE) == severity([one], *IMAGE_SIZE)
-
-
-def test_box_outside_image_is_clipped() -> None:
-    item = {"class_name": "pothole", "confidence": 1.0, "bbox": [960, 0, 3000, 1000]}
-
-    assert severity([item], *IMAGE_SIZE)["score"] == 0.5
+    assert len(enriched) == 2
+    for orig, out in zip(detections, enriched):
+        assert "severity" not in orig
+        assert out["severity"] in SEVERITY_NAMES
+        assert out["severity_id"] in {0, 1, 2}
+        assert 0.0 <= out["severity_confidence"] <= 1.0
+        assert set(out["severity_probabilities"].keys()) == {"low", "medium", "high"}
+        assert sum(out["severity_probabilities"].values()) == pytest.approx(1.0, abs=1e-2)
 
 
-@pytest.mark.parametrize(
-    "item",
-    [
-        detection(confidence=1.2),
-        {"class_name": "pothole", "confidence": 0.5, "bbox": [10, 10, 5, 20]},
-    ],
-)
-def test_invalid_detection_is_rejected(item: dict) -> None:
-    with pytest.raises(ValueError):
-        severity([item], *IMAGE_SIZE)
+def test_empty_detections_returns_empty_list(dummy_v2_checkpoint: Path) -> None:
+    predictor = SeverityPredictor(checkpoint_path=dummy_v2_checkpoint, device="cpu")
+    scene = Image.new("RGB", (320, 240))
+    assert predictor.predict_detections(scene, []) == []
 
-def test_unknown_class_is_unsupported_not_rejected() -> None:
-    result = severity([detection("D40")], 1000, 500)
-    assert result == {"label": "None", "score": 0.0}
-    
 
-@pytest.mark.parametrize("size", [(0, 100), (100, -1)])
-def test_invalid_image_size_is_rejected(size: tuple[int, int]) -> None:
-    with pytest.raises(ValueError):
-        severity([], *size)
+def test_unknown_damage_class_raises_value_error(dummy_v2_checkpoint: Path) -> None:
+    predictor = SeverityPredictor(checkpoint_path=dummy_v2_checkpoint, device="cpu")
+    crop = Image.new("RGB", (64, 64))
+    with pytest.raises(ValueError, match="Unknown damage class"):
+        predictor.predict_crops([crop], class_names=["D40"])
+
+
+def test_medium_threshold_override_demotes_borderline_medium(
+    dummy_v2_checkpoint: Path,
+) -> None:
+    predictor = SeverityPredictor(
+        checkpoint_path=dummy_v2_checkpoint,
+        device="cpu",
+        medium_threshold=0.60,
+    )
+    pred = predictor._decode_probs([0.42, 0.50, 0.08])
+    assert pred.severity == "low"
+    assert pred.severity_id == 0
