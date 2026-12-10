@@ -32,10 +32,16 @@ def severity(
     if not detections:
         return {"label": LABEL_NONE, "score": NO_DETECTION_SCORE}
     rules = _load_rules()
-    score = max(
+    scored = [
         _score_detection(detection, image_width, image_height, rules)
         for detection in detections
-    )
+        if detection["class_name"] in rules["category_weights"]
+    ]
+    if not scored:
+        # No detection belongs to a class the rules cover.
+        # Preliminary severity is undefined -> "None", never a 500.
+        return {"label": LABEL_NONE, "score": NO_DETECTION_SCORE}
+    score = max(scored)
     return {"label": _label_for(score, rules), "score": score}
 
 

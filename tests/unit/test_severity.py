@@ -78,7 +78,6 @@ def test_box_outside_image_is_clipped() -> None:
 @pytest.mark.parametrize(
     "item",
     [
-        detection("D40"),
         detection(confidence=1.2),
         {"class_name": "pothole", "confidence": 0.5, "bbox": [10, 10, 5, 20]},
     ],
@@ -87,6 +86,10 @@ def test_invalid_detection_is_rejected(item: dict) -> None:
     with pytest.raises(ValueError):
         severity([item], *IMAGE_SIZE)
 
+def test_unknown_class_is_unsupported_not_rejected() -> None:
+    result = severity([detection("D40")], 1000, 500)
+    assert result == {"label": "None", "score": 0.0}
+    
 
 @pytest.mark.parametrize("size", [(0, 100), (100, -1)])
 def test_invalid_image_size_is_rejected(size: tuple[int, int]) -> None:
