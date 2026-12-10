@@ -1,0 +1,21 @@
+datasets:
+  - name: "Smart_City_v1"
+    root: "data/datasets/raw/Smart City.v1i.yolov8"
+    data_yaml: "data.yaml"
+    class_mapping:
+      "pothole": "pothole"
+      "burst_water_pipe": "drainage_issues"
+      "trash_pile": "trash_pile"
+
+  - name: "manhole_detection_v1"
+    root: "data/datasets/raw/manhole_detection.v1i.yolov8"
+    data_yaml: "data.yaml"
+    class_mapping:
+      "open manhole": "drainage_issues"
+      "improperly closed manhole": "drainage_issues"
+
+  - name: "WaterDetectv2_v1"
+    root: "data/datasets/raw/WaterDetectv2.v1i.yolov8"
+    data_yaml: "data.yaml"
+    class_mapping:
+      "pipe burst": "drainage_issues"

@@ -1,7 +1,7 @@
 abstract final class AppConfig {
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8000',
+    defaultValue: 'https://moral-forward-toll-conditioning.trycloudflare.com/',
   );
   static const String apiVersionPath = String.fromEnvironment(
     'API_VERSION_PATH',

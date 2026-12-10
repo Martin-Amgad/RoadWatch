@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -110,16 +111,20 @@ class ReportDraftController extends Notifier<ReportDraftState> {
   }
 
   Future<void> analyze() async {
+    log('Starting analysis');
     final image = state.image;
     if (image == null) return;
-
+    log('Image selected: ${image.path}');
     final generation = _imageGeneration;
+    log('Image generation: $generation, current generation: $_imageGeneration');
     state = state.copyWith(
       analysisPhase: AnalysisPhase.loading,
       analysis: null,
       analysisError: null,
     );
-
+    log(
+      'State updated to loading, generation: $generation, current generation: $_imageGeneration',
+    );
     try {
       final result = await _repository.analyze(image);
       if (generation != _imageGeneration) return;
@@ -128,6 +133,7 @@ class ReportDraftController extends Notifier<ReportDraftState> {
         analysis: result,
       );
     } on AppException catch (error) {
+      log('Analysis failed: $error', error: error);
       if (generation != _imageGeneration) return;
       state = state.copyWith(
         analysisPhase: AnalysisPhase.failure,
@@ -145,7 +151,9 @@ class ReportDraftController extends Notifier<ReportDraftState> {
   }
 
   Future<void> openLocationSettings() {
-    return ref.read(locationServiceProvider).openSettings(state.location.status);
+    return ref
+        .read(locationServiceProvider)
+        .openSettings(state.location.status);
   }
 
   void updateNotes(String value) {
@@ -192,5 +200,5 @@ class ReportDraftController extends Notifier<ReportDraftState> {
 
 final reportDraftProvider =
     NotifierProvider<ReportDraftController, ReportDraftState>(
-  ReportDraftController.new,
-);
+      ReportDraftController.new,
+    );

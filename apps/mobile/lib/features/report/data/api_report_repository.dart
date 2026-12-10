@@ -1,3 +1,4 @@
+import 'dart:developer';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -18,16 +19,23 @@ class ApiReportRepository implements ReportRepository {
 
   @override
   Future<AnalysisResult> analyze(File image) {
+    log('Analyzing image: ${image.path}', name: 'ApiReportRepository.analyze');
     return _guard(() async {
+      log('Preparing FormData for image upload');
       final form = FormData.fromMap({
         _imageFieldName: await MultipartFile.fromFile(
           image.path,
           filename: image.uri.pathSegments.last,
         ),
       });
+      log('Sending POST request to $_analyzePath with image: ${image.path}');
       final response = await _dio.post<Map<String, dynamic>>(
         _analyzePath,
         data: form,
+      );
+      log(
+        'POST ${response.requestOptions.uri} returned ${response.statusCode}',
+        name: 'ApiReportRepository.analyze',
       );
       return AnalysisResult.fromJson(_readBody(response));
     });
@@ -52,8 +60,18 @@ class ApiReportRepository implements ReportRepository {
 
   Future<T> _guard<T>(Future<T> Function() request) async {
     try {
+      log('Making request to API', name: 'ApiReportRepository._guard');
       return await request();
-    } on DioException catch (exception) {
+    } on DioException catch (exception, stackTrace) {
+      log(
+        'Dio request failed: type=${exception.type}, '
+        'statusCode=${exception.response?.statusCode}, '
+        'message=${exception.message}, '
+        'responseBody=${exception.response?.data}',
+        name: 'ApiReportRepository._guard',
+        error: exception,
+        stackTrace: stackTrace,
+      );
       throw mapDioException(exception);
     } on FormatException {
       throw const AppException(AppErrorKind.invalidResponse);

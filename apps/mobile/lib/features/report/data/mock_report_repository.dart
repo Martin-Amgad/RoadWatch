@@ -1,3 +1,4 @@
+import 'dart:developer';
 import 'dart:io';
 
 import '../../../core/errors/app_exception.dart';
@@ -24,6 +25,7 @@ class MockReportRepository implements ReportRepository {
 
   @override
   Future<AnalysisResult> analyze(File image) async {
+    log('Analyzing image: ${image.path}', name: 'MockReportRepository.analyze');
     await Future<void>.delayed(_latency);
 
     switch (scenario) {

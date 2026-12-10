@@ -37,13 +37,11 @@ unmapped_labels: require_manual_review
 category_weights:
   pothole: 1.0
   alligator_crack: 0.9
-  damaged_infrastructure: 0.8   # broken manhole/curb/grate: hard hazard, can damage vehicles or injure
-  drainage_issues: 0.7          # blocked drain: flooding/washout risk, indirect but structural
-  trash_pile: 0.6               # obstruction/visibility hazard, usually not structural
-  transverse_crack: 0.6         # (existing)
-  longitudinal_crack: 0.5       # (existing)
-
-
+  damaged_infrastructure: 0.8
+  drainage_issues: 0.7
+  trash_pile: 0.6
+  transverse_crack: 0.6
+  longitudinal_crack: 0.5
 
 # area_fraction = bounding box area / image area.
 # The first band whose upper limit is above area_fraction applies.

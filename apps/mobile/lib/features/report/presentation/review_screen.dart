@@ -74,54 +74,73 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final hasNoDetections = draft.analysis?.hasDetections == false;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Review report')),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: Column(
           children: [
-            if (draft.image != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.file(
-                  draft.image!,
-                  height: 240,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
+            AppHeader(
+              title: strings.reviewTitle,
+              onBack: () => context.pop(),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                children: [
+                  if (image != null)
+                    PhotoPreview(
+                      image: image,
+                      retakeLabel: strings.retake,
+                      onRetake: () => controller.pickPhoto(PhotoSource.camera),
+                    ),
+                  const SizedBox(height: AppSpacing.md),
+                  AiResultCard(
+                    draft: draft,
+                    strings: strings,
+                    onRetryAnalysis: controller.analyze,
+                    onChooseAnotherPhoto: () =>
+                        controller.pickPhoto(PhotoSource.gallery),
+                    onRetake: () => controller.pickPhoto(PhotoSource.camera),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  LocationRow(
+                    location: draft.location,
+                    strings: strings,
+                    onRetry: controller.refreshLocation,
+                    onOpenSettings: controller.openLocationSettings,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _NoteField(
+                    controller: _notesController,
+                    strings: strings,
+                    onChanged: controller.updateNotes,
+                  ),
+                ],
               ),
-            const SizedBox(height: 16),
-            _AnalysisSection(draft: draft, controller: controller),
-            const SizedBox(height: 16),
-            _LocationTile(draft: draft, controller: controller, ref: ref),
-            const SizedBox(height: 16),
-            TextFormField(
-              initialValue: draft.notes,
-              onChanged: controller.setNotes,
-              maxLines: 3,
-              maxLength: 500,
-              decoration: const InputDecoration(labelText: 'Notes (optional)'),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: draft.canSubmit ? controller.submit : null,
-              child: submitting
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Submit report'),
-            ),
-            if (!draft.canSubmit && draft.submission == null)
+            if (submitError != null)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  !draft.hasLocation
-                      ? 'A location is required to submit.'
-                      : 'Waiting for the AI analysis.',
-                  textAlign: TextAlign.center,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: InlineErrorBanner(
+                  message: messageForError(
+                    submitError,
+                    strings,
+                    forSubmit: true,
+                  ),
+                  retryLabel: strings.tryAgain,
+                  onRetry: _submit,
                 ),
               ),
+            StickyActionBar(
+              helperText: _resolveHelperText(draft, strings),
+              child: PrimaryButton(
+                label: draft.isSubmitting
+                    ? strings.submittingReport
+                    : hasNoDetections
+                        ? strings.submitAnyway
+                        : strings.submitReport,
+                isLoading: draft.isSubmitting,
+                onPressed: draft.canSubmit ? _submit : null,
+              ),
+            ),
           ],
         ),
       ),
@@ -129,21 +148,24 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   }
 }
 
-class _AnalysisSection extends StatelessWidget {
-  final ReportDraftState draft;
-  final ReportDraftController controller;
+class _NoteField extends StatelessWidget {
+  const _NoteField({
+    required this.controller,
+    required this.strings,
+    required this.onChanged,
+  });
 
-  const _AnalysisSection({required this.draft, required this.controller});
+  final TextEditingController controller;
+  final AppStrings strings;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final analysis = draft.analysis;
-
-    if (analysis == null || analysis.isLoading) {
-      return const Card(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Row(
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
               const Icon(
                 Icons.edit_note,

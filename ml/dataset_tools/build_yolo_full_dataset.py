@@ -1,12 +1,14 @@
-"""Build the full 7-class RoadWatch YOLO dataset from ml/roadwatch_vlm_benchmark/config.yaml.
+"""Build the full 7-class RoadWatch YOLO dataset with a leak-free 3-way train/val/test split.
 
 Features:
 - Scans all split folders (`train`, `valid`, `val`, `test`, and root `Images`/`Labels`)
 - Parses both YOLO `.txt` and Pascal VOC `.xml` annotations automatically
-- Excludes all 150 gold benchmark source images (zero benchmark leakage)
+- Excludes held-out benchmark images (sample_manifest.csv) to prevent evaluation leakage
 - Deduplicates identical image files via SHA-256
+- Caps Roboflow `.rf.<hash>` augmented copies (`--max-rf-per-image`, default: 1) while
+  keeping sequential video/dashcam frames grouped together in the same split
 - Sanitizes and clamps normalized YOLO boxes to [0.0, 1.0]
-- Uses sequence-prefix grouped splitting so burst/video frames never leak across train/val
+- Supports `--dry-run` to preview exact per-dataset and per-class counts before copying
 """
 
 from __future__ import annotations
@@ -46,6 +48,19 @@ def load_source_names(data_yaml_path: Path) -> dict[int, str]:
     if isinstance(names, dict):
         return {int(k): str(v) for k, v in names.items()}
     raise ValueError(f"Unsupported 'names' format in {data_yaml_path}")
+
+
+def load_excluded_images(manifest_path: Path | None) -> set[str]:
+    """Return normalized source image paths from benchmark manifest to prevent leakage."""
+    if manifest_path is None or not manifest_path.exists():
+        return set()
+    df = pd.read_csv(manifest_path)
+    if "image_path" not in df.columns:
+        return set()
+    return {
+        str(Path(p).resolve()).lower()
+        for p in df["image_path"].dropna().astype(str)
+    }
 
 
 def discover_image_label_pairs(
@@ -89,10 +104,19 @@ def file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def extract_rf_base_key(ds_name: str, stem: str) -> str:
+    """Exact base image key before Roboflow `.rf.<hash>` augmentation suffix."""
+    base = re.split(r"\.rf\.", stem, maxsplit=1)[0]
+    return f"{ds_name}::{base}"
+
+
 def extract_sequence_group(ds_name: str, stem: str) -> str:
-    """Group burst/video frames sharing a prefix before trailing frame numbers."""
-    cleaned = re.sub(r"([_-](?:frame|img|seq|clip))?[_-]?\d+$", "", stem, flags=re.IGNORECASE)
-    return f"{ds_name}::{cleaned or stem}"
+    """Group Roboflow `.rf.<hash>` variants and burst/video frames sharing a sequence prefix."""
+    base = re.split(r"\.rf\.", stem, maxsplit=1)[0]
+    cleaned = re.sub(
+        r"([_-](?:frame|img|seq|clip|aug|rot))?[_-]?\d+$", "", base, flags=re.IGNORECASE
+    )
+    return f"{ds_name}::{cleaned or base or stem}"
 
 
 def _clamp_and_format(
@@ -204,37 +228,81 @@ def parse_voc_xml(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build the full 7-class RoadWatch YOLO dataset.")
-    parser.add_argument("--config", type=Path, default=Path("ml/roadwatch_vlm_benchmark/config.yaml"))
-    parser.add_argument(
-        "--benchmark-manifest",
-        type=Path,
-        default=Path("ml/roadwatch_vlm_benchmark/data/benchmark_sample/sample_manifest.csv"),
+    parser = argparse.ArgumentParser(
+        description="Build the full 7-class RoadWatch YOLO dataset (train/val/test)."
     )
-    parser.add_argument("--out-dir", type=Path, default=Path("ml/data/yolo_full_7class"))
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("ml/roadwatch_vlm_benchmark/config.yaml"),
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=Path("ml/data/yolo_full_7class_v2"),
+    )
+    parser.add_argument(
+        "--exclude-manifest",
+        type=Path,
+        default=None,
+        help="Optional benchmark sample_manifest.csv to exclude (defaults to paths.manifest_file in config.yaml).",
+    )
+    parser.add_argument(
+        "--max-rf-per-image",
+        type=int,
+        default=1,
+        help="Max Roboflow `.rf.` augmented copies to keep per source image (default: 1; 0 = keep all).",
+    )
     parser.add_argument(
         "--max-images-per-class",
         type=int,
         default=None,
-        help="Optional cap per class (e.g. 6000) to prevent 41k-image classes from dominating; omit for 100%% uncapped.",
+        help="Optional cap per class (e.g. 6000) to prevent large classes from dominating; omit for 100%% uncapped.",
     )
-    parser.add_argument("--val-ratio", type=float, default=0.15)
+    parser.add_argument(
+        "--val-ratio",
+        type=float,
+        default=0.10,
+        help="Fraction of dataset for validation (default: 0.10).",
+    )
+    parser.add_argument(
+        "--test-ratio",
+        type=float,
+        default=0.10,
+        help="Fraction of dataset for held-out testing (default: 0.10).",
+    )
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--zip", action="store_true", help="Also archive output directory into a .zip file.")
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Scan, deduplicate, and print split/class counts without writing files.",
+    )
+    parser.add_argument(
+        "--zip",
+        action="store_true",
+        help="Also archive output directory into a .zip file.",
+    )
     args = parser.parse_args()
+
+    if args.val_ratio + args.test_ratio >= 1.0:
+        raise ValueError("--val-ratio + --test-ratio must be less than 1.0")
 
     rng = random.Random(args.seed)
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
 
-    excluded_images: set[str] = set()
-    if args.benchmark_manifest.exists():
-        bm = pd.read_csv(args.benchmark_manifest)
-        if "image_path" in bm.columns:
-            excluded_images = {Path(str(p)).resolve().as_posix() for p in bm["image_path"].dropna()}
+    manifest_path = args.exclude_manifest
+    if manifest_path is None and "paths" in cfg and "manifest_file" in cfg["paths"]:
+        manifest_path = Path(cfg["paths"]["manifest_file"])
+    excluded_images = load_excluded_images(manifest_path)
+    if excluded_images:
+        print(f"Loaded {len(excluded_images)} benchmark images to exclude from {manifest_path}")
 
     all_records: list[dict] = []
     seen_hashes: set[str] = set()
+    rf_base_counts: Counter[str] = Counter()
     ds_stats: dict[str, int] = {}
+    excluded_benchmark_hits = 0
+    excluded_dup_hits = 0
 
     for ds in cfg.get("datasets", []):
         ds_name = ds["name"]
@@ -278,7 +346,8 @@ def main() -> None:
                 if img_path is None:
                     continue
 
-                if img_path.resolve().as_posix() in excluded_images:
+                if str(img_path.resolve()).lower() in excluded_images:
+                    excluded_benchmark_hits += 1
                     continue
 
                 if lbl_file.suffix.lower() == ".xml":
@@ -297,12 +366,22 @@ def main() -> None:
 
                 digest = file_sha256(img_path)
                 if digest in seen_hashes:
+                    excluded_dup_hits += 1
                     continue
                 seen_hashes.add(digest)
+
+                # Cap Roboflow `.rf.<hash>` augmented copies while leaving normal video frames intact
+                if args.max_rf_per_image > 0 and ".rf." in lbl_file.stem:
+                    rf_key = extract_rf_base_key(ds_name, lbl_file.stem)
+                    if rf_base_counts[rf_key] >= args.max_rf_per_image:
+                        excluded_dup_hits += 1
+                        continue
+                    rf_base_counts[rf_key] += 1
 
                 all_records.append(
                     {
                         "uid": f"{ds_name}__{split_tag}__{lbl_file.stem}",
+                        "source_dataset": ds_name,
                         "group": extract_sequence_group(ds_name, lbl_file.stem),
                         "img_path": img_path,
                         "lines": remapped_lines,
@@ -314,19 +393,12 @@ def main() -> None:
         ds_stats[ds_name] = kept_for_ds
         print(f"Collected {kept_for_ds:>6} valid images from {ds_name} ({len(split_pairs)} split folder(s))")
 
-    rng.shuffle(all_records)
+    print(
+        f"\nFiltered out {excluded_benchmark_hits} benchmark-leakage images and "
+        f"{excluded_dup_hits} SHA-256 / .rf. augmented duplicates."
+    )
 
-    if args.max_images_per_class is not None:
-        kept_per_class: Counter[str] = Counter()
-        capped: list[dict] = []
-        for rec in all_records:
-            if any(kept_per_class[c] < args.max_images_per_class for c in rec["classes"]):
-                capped.append(rec)
-                for c in rec["classes"]:
-                    kept_per_class[c] += 1
-        all_records = capped
-
-    # Group-aware train/val split to prevent burst/video frame leakage
+    # Group records before capping/splitting so burst/video sequences stay in the same split
     groups: dict[str, list[dict]] = defaultdict(list)
     for rec in all_records:
         groups[rec["group"]].append(rec)
@@ -334,18 +406,53 @@ def main() -> None:
     group_keys = list(groups.keys())
     rng.shuffle(group_keys)
 
-    target_val = int(round(len(all_records) * args.val_ratio))
-    splits: dict[str, list[dict]] = {"val": [], "train": []}
+    if args.max_images_per_class is not None:
+        kept_per_class: Counter[str] = Counter()
+        selected_group_keys: list[str] = []
+        for gk in group_keys:
+            grp_recs = groups[gk]
+            grp_classes = set().union(*(r["classes"] for r in grp_recs))
+            if any(kept_per_class[c] < args.max_images_per_class for c in grp_classes):
+                selected_group_keys.append(gk)
+                for r in grp_recs:
+                    for c in r["classes"]:
+                        kept_per_class[c] += 1
+        group_keys = selected_group_keys
+
+    total_selected_images = sum(len(groups[gk]) for gk in group_keys)
+    target_test = int(round(total_selected_images * args.test_ratio))
+    target_val = int(round(total_selected_images * args.val_ratio))
+    splits: dict[str, list[dict]] = {"test": [], "val": [], "train": []}
+
     for gk in group_keys:
-        if len(splits["val"]) < target_val:
+        if len(splits["test"]) < target_test:
+            splits["test"].extend(groups[gk])
+        elif len(splits["val"]) < target_val:
             splits["val"].extend(groups[gk])
         else:
             splits["train"].extend(groups[gk])
 
+    box_counts: dict[str, Counter] = {"train": Counter(), "val": Counter(), "test": Counter()}
+    for split_name, items in splits.items():
+        for rec in items:
+            for ln in rec["lines"]:
+                box_counts[split_name][CANONICAL_CLASSES[int(ln.split()[0])]] += 1
+
+    mode_tag = "DRY RUN (No files written)" if args.dry_run else f"Created -> {args.out_dir}"
+    print(f"\n=== Full 7-Class YOLO Dataset {mode_tag} ===")
+    print(f"Train images: {len(splits['train'])} | Val images: {len(splits['val'])} | Test images: {len(splits['test'])}")
+    for cname in CANONICAL_CLASSES:
+        print(
+            f"  {cname:<24} train={box_counts['train'][cname]:>6} | "
+            f"val={box_counts['val'][cname]:>5} | test={box_counts['test'][cname]:>5}"
+        )
+
+    if args.dry_run:
+        return
+
     if args.out_dir.exists():
         shutil.rmtree(args.out_dir)
 
-    box_counts: dict[str, Counter] = {"train": Counter(), "val": Counter()}
     for split_name, items in splits.items():
         img_out = args.out_dir / split_name / "images"
         lbl_out = args.out_dir / split_name / "labels"
@@ -356,13 +463,12 @@ def main() -> None:
             src_img: Path = rec["img_path"]
             shutil.copy2(src_img, img_out / f"{rec['uid']}{src_img.suffix.lower()}")
             (lbl_out / f"{rec['uid']}.txt").write_text("\n".join(rec["lines"]) + "\n", encoding="utf-8")
-            for ln in rec["lines"]:
-                box_counts[split_name][CANONICAL_CLASSES[int(ln.split()[0])]] += 1
 
     data_yaml = {
         "path": ".",
         "train": "train/images",
         "val": "val/images",
+        "test": "test/images",
         "nc": len(CANONICAL_CLASSES),
         "names": {i: name for i, name in enumerate(CANONICAL_CLASSES)},
     }
@@ -371,16 +477,15 @@ def main() -> None:
     summary = {
         "train_images": len(splits["train"]),
         "val_images": len(splits["val"]),
+        "test_images": len(splits["test"]),
+        "max_rf_per_image": args.max_rf_per_image,
+        "max_images_per_class": args.max_images_per_class,
         "sources": ds_stats,
         "train_boxes": {c: box_counts["train"][c] for c in CANONICAL_CLASSES},
         "val_boxes": {c: box_counts["val"][c] for c in CANONICAL_CLASSES},
+        "test_boxes": {c: box_counts["test"][c] for c in CANONICAL_CLASSES},
     }
     (args.out_dir / "dataset_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-
-    print(f"\n=== Full 7-Class YOLO Dataset Created -> {args.out_dir} ===")
-    print(f"Train images: {len(splits['train'])} | Val images: {len(splits['val'])}")
-    for cname in CANONICAL_CLASSES:
-        print(f"  {cname:<24} train={box_counts['train'][cname]:>6} | val={box_counts['val'][cname]:>5}")
 
     if args.zip:
         zip_path = shutil.make_archive(

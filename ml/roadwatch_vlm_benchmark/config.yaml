@@ -25,8 +25,8 @@ datasets:
       "Alligator crack - low": "alligator_crack"
       "Pothole - High": "pothole"
       "Pothole - Low": "pothole"
-      "Manhole - High": "damaged_infrastructure"
-      "Manhole - Low": "damaged_infrastructure"
+      "Manhole - High": "drainage_issues"
+      "Manhole - Low": "drainage_issues"
 
   - name: "Attain_SMP_WS_V2.0"
     root: "data/datasets/raw/Attain/Attain_SMP_WS_V2.0"
@@ -53,17 +53,6 @@ datasets:
 
   - name: "N-RDD2024_czech"
     root: "data/datasets/raw/N-RDD2024/extracted/Czech Republic_txt"
-    data_yaml: "data.yaml"
-    images_dir: "train/images"
-    labels_dir: "train/labels"
-    class_mapping:
-      "D00": "longitudinal_crack"
-      "D10": "transverse_crack"
-      "D20": "alligator_crack"
-      "D40": "pothole"
-
-  - name: "N-RDD2024_india"
-    root: "data/datasets/raw/N-RDD2024/extracted/india_txt"
     data_yaml: "data.yaml"
     images_dir: "train/images"
     labels_dir: "train/labels"
@@ -106,16 +95,6 @@ datasets:
       "D20": "alligator_crack"
       "D40": "pothole"
 
-  - name: "Civic_issue_detection"
-    root: "data/datasets/raw/Civic-issue-detection.v1-civic-detector.yolov8"
-    data_yaml: "data.yaml"
-    images_dir: "train/images"
-    labels_dir: "train/labels"
-    class_mapping:
-      "garbage": "trash_pile"
-      "road_damage": "damaged_infrastructure"
-      "waterlogging": "drainage_issues"
-
   - name: "Drain_Overflow"
     root: "data/datasets/raw/Drain-Overflow"
     data_yaml: "data.yaml"
@@ -126,7 +105,6 @@ datasets:
       "open drainage-not overflowing-": "drainage_issues"
       "open drainage-overflowing-": "drainage_issues"
       "open manhole-not overflowing-": "drainage_issues"
-      "closed manhole-not overflowing-": "damaged_infrastructure"
 
   - name: "pLitterStreet"
     root: "data/datasets/raw/pLitterStreet"
@@ -135,6 +113,33 @@ datasets:
     labels_dir: "yolo_labels"
     class_mapping:
       "trash_pile": "trash_pile"
+
+  - name: "Smart_City_v1"
+    root: "data/datasets/raw/Smart City.v1i.yolov8"
+    data_yaml: "data.yaml"
+    images_dir: "train/images"
+    labels_dir: "train/labels"
+    class_mapping:
+      "pothole": "pothole"
+      "burst_water_pipe": "drainage_issues"
+      "trash_pile": "trash_pile"
+
+  - name: "manhole_detection_v1"
+    root: "data/datasets/raw/manhole_detection.v1i.yolov8"
+    data_yaml: "data.yaml"
+    images_dir: "train/images"
+    labels_dir: "train/labels"
+    class_mapping:
+      "open manhole": "drainage_issues"
+      "improperly closed manhole": "drainage_issues"
+
+  - name: "WaterDetectv2_v1"
+    root: "data/datasets/raw/WaterDetectv2.v1i.yolov8"
+    data_yaml: "data.yaml"
+    images_dir: "train/images"
+    labels_dir: "train/labels"
+    class_mapping:
+      "pipe burst": "drainage_issues"
 
 paths:
   sample_dir: "ml/roadwatch_vlm_benchmark/data/benchmark_sample"
