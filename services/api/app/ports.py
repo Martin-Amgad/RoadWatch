@@ -25,9 +25,7 @@ class Detector(Protocol):
 
 
 class SeverityScorer(Protocol):
-    def score(
-        self, detections: Sequence[Detection], image_width: int, image_height: int
-    ) -> SeverityResult: ...
+    def score(self, image_bytes: bytes, detections: Sequence[Detection], image_width: int, image_height: int) -> SeverityResult: ...
 
 
 class Clusterer(Protocol):

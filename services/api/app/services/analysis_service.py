@@ -27,7 +27,7 @@ class AnalysisService:
 
     def analyze(self, image: ValidatedImage) -> Analysis:
         detections = self._detector.detect(image.content)
-        severity = self._severity_scorer.score(detections, image.width, image.height)
+        severity = self._severity_scorer.score(image.content, detections, image.width, image.height)
         primary = select_primary_detection(detections)
 
         analysis_id = uuid4()
