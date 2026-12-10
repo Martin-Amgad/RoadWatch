@@ -28,6 +28,11 @@ from google.genai import types
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
+TRANSIENT_STATUS_CODES = {500, 502, 503, 504}
+RATE_LIMITED_STATUS_CODE = 429
+RATE_LIMIT_COOLDOWN_SEC = 60.0
+MAX_CONSECUTIVE_RATE_LIMITS = 5
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s | %(levelname)s | %(message)s",
@@ -45,10 +50,6 @@ DamageClass = Literal[
     "damaged_infrastructure",
 ]
 
-TRANSIENT_STATUS_CODES = {429, 500, 502, 503, 504}
-QUOTA_EXCEEDED_STATUS_CODE = 429
-
-
 class AllKeysExhaustedError(RuntimeError):
     """Raised when every API key has exhausted its quota."""
 
@@ -64,7 +65,7 @@ def load_api_keys() -> list[str]:
 
 
 class ApiKeyPool:
-    """Serves Gemini clients and skips keys whose quota is exhausted."""
+    """Serves Gemini clients round-robin, cooling down rate-limited keys."""
 
     def __init__(self, api_keys: list[str]) -> None:
         self._clients = [
@@ -74,21 +75,59 @@ class ApiKeyPool:
             )
             for key in api_keys
         ]
-        self._exhausted_indices: set[int] = set()
+        self._cooldown_until = [0.0] * len(self._clients)
+        self._consecutive_rate_limits = [0] * len(self._clients)
+        self._next_index = 0
         self._lock = threading.Lock()
 
-    def get_active_client(self) -> tuple[int, genai.Client]:
-        with self._lock:
-            for index, client in enumerate(self._clients):
-                if index not in self._exhausted_indices:
-                    return index, client
-        raise AllKeysExhaustedError("Every API key has exhausted its quota.")
+    def acquire_client(self) -> tuple[int, genai.Client]:
+        while True:
+            with self._lock:
+                index, wait_sec = self._select_ready_key()
+            if index is not None:
+                return index, self._clients[index]
+            time.sleep(wait_sec)
 
-    def mark_exhausted(self, index: int) -> None:
+    def mark_rate_limited(self, index: int) -> None:
         with self._lock:
-            self._exhausted_indices.add(index)
-            remaining = len(self._clients) - len(self._exhausted_indices)
-        logger.warning("API key #%d exhausted. Keys remaining: %d", index + 1, remaining)
+            now = time.monotonic()
+            if self._cooldown_until[index] > now:
+                return  # same burst already counted
+            self._consecutive_rate_limits[index] += 1
+            self._cooldown_until[index] = now + RATE_LIMIT_COOLDOWN_SEC
+            strikes = self._consecutive_rate_limits[index]
+        logger.warning(
+            "API key #%d rate-limited (strike %d/%d); cooling down %.0fs",
+            index + 1,
+            strikes,
+            MAX_CONSECUTIVE_RATE_LIMITS,
+            RATE_LIMIT_COOLDOWN_SEC,
+        )
+
+    def mark_success(self, index: int) -> None:
+        with self._lock:
+            self._consecutive_rate_limits[index] = 0
+
+    def _is_exhausted(self, index: int) -> bool:
+        return self._consecutive_rate_limits[index] >= MAX_CONSECUTIVE_RATE_LIMITS
+
+    def _select_ready_key(self) -> tuple[int | None, float]:
+        """Return (key index, 0) if one is ready, else (None, seconds to wait)."""
+        live_indices = [
+            index for index in range(len(self._clients)) if not self._is_exhausted(index)
+        ]
+        if not live_indices:
+            raise AllKeysExhaustedError("Every API key has exhausted its quota.")
+
+        now = time.monotonic()
+        for _ in range(len(self._clients)):
+            index = self._next_index
+            self._next_index = (index + 1) % len(self._clients)
+            if index in live_indices and self._cooldown_until[index] <= now:
+                return index, 0.0
+
+        soonest_ready = min(self._cooldown_until[index] for index in live_indices)
+        return None, max(0.0, soonest_ready - now)
 
 PROMPT_TEMPLATE = """You are a municipal road-and-civic infrastructure inspection assistant.
 Assess the physical severity of the detected issue shown in the image crop.
@@ -172,23 +211,26 @@ class VLMTeacherLabeler:
         prompt: str,
         img: Image.Image,
     ) -> tuple[types.GenerateContentResponse, int]:
-        """Generate with the active key; switch to the next key when its quota is exhausted."""
+        """Generate with a ready key; on 429 cool that key down and rotate."""
         while True:
-            key_index, client = self.key_pool.get_active_client()
+            key_index, client = self.key_pool.acquire_client()
             try:
-                return self._generate_with_backoff(client, prompt, img)
+                result = self._generate_with_backoff(client, prompt, img)
             except genai_errors.APIError as exc:
-                if getattr(exc, "code", None) != QUOTA_EXCEEDED_STATUS_CODE:
+                if getattr(exc, "code", None) != RATE_LIMITED_STATUS_CODE:
                     raise
-                self.key_pool.mark_exhausted(key_index)
-
+                self.key_pool.mark_rate_limited(key_index)
+                continue
+            self.key_pool.mark_success(key_index)
+            return result
+        
     def _generate_with_backoff(
         self,
         client: genai.Client,
         prompt: str,
         img: Image.Image,
     ) -> tuple[types.GenerateContentResponse, int]:
-        """Call Gemini generate_content with exponential backoff + jitter on 429/503."""
+        """Call Gemini generate_content with exponential backoff + jitter on 5xx."""
         last_exc: Exception | None = None
         for attempt in range(self.max_retries + 1):
             try:
@@ -399,9 +441,6 @@ async def run_prelabeling(
         len(pending_rows),
         concurrency,
     )
-
-    semaphore = asyncio.Semaphore(max(1, concurrency))
-    write_lock = asyncio.Lock()
 
     semaphore = asyncio.Semaphore(max(1, concurrency))
     write_lock = asyncio.Lock()
