@@ -1,0 +1,123 @@
+.rt-scroll {
+  /* Positioned so the absolutely placed sr-only caption is clipped here instead of widening the page. */
+  position: relative;
+  overflow-x: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.rt {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+}
+
+.rt th {
+  padding: 10px 12px;
+  background: var(--page);
+  color: var(--ink-soft);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rt th:first-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  padding-left: 16px;
+}
+
+.rt th:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.rt__th-inner,
+.rt__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rt__sort {
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.rt__sort:hover {
+  color: var(--green-700);
+}
+
+.rt__sort.is-active {
+  color: var(--ink);
+}
+
+.rt td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+}
+
+.rt td:first-child {
+  padding-left: 16px;
+}
+
+.rt tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.rt__row {
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+
+.rt__row:hover td {
+  background: #fafbfa;
+}
+
+.rt__thumb {
+  display: block;
+  width: 56px;
+  height: 40px;
+}
+
+.rt--compact td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.rt--compact .rt__thumb {
+  width: 52px;
+  height: 36px;
+}
+
+.rt__location {
+  min-width: 200px;
+}
+
+.rt__date {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.rt__open {
+  width: 44px;
+  text-align: right;
+}
+
+.rt__open-link {
+  color: var(--green-700);
+}
