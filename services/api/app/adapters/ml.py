@@ -45,10 +45,17 @@ class MlSeverityScorer:
         self._severity = _load_function(SEVERITY_MODULE, "severity")
 
     def score(
-        self, detections: Sequence[Detection], image_width: int, image_height: int
+        self, 
+        image_bytes: bytes, 
+        detections: Sequence[Detection], 
+        image_width: int, 
+        image_height: int
     ) -> SeverityResult:
         result = self._severity(
-            detections_to_json(detections), image_width, image_height
+            image_bytes, 
+            detections_to_json(detections), 
+            image_width, 
+            image_height
         )
         return SeverityResult(
             label=SeverityLabel(result["label"]), score=float(result["score"])

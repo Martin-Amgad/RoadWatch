@@ -37,9 +37,9 @@ except ImportError:
 logger = logging.getLogger("roadwatch.severity_predictor")
 
 CLASS_TO_ID = {name: idx for idx, name in enumerate(CANONICAL_CLASSES)}
-DEFAULT_CHECKPOINT = Path(
-    "ml/severity/runs/severity_convnext_tiny_v2/best_severity_model.pt"
-)
+# Get the absolute path of the current file (predict_severity.py)
+_THIS_DIR = Path(__file__).resolve().parent
+DEFAULT_CHECKPOINT = _THIS_DIR / "runs" / "severity_convnext_tiny_v2" / "best_severity_model.pt"
 DEFAULT_PAD_FRACTION = 0.25
 
 
