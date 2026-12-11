@@ -29,6 +29,6 @@ resolve as intended. For example:
 python ml/vlm/prelabel_dataset.py --input ml/data/shards/manifest_shard_1_of_3.csv --output-dir ml/data/shard_1_out --concurrency 1
 ```
 
-See [docs/VLM Pre-Labeling Sprint Guide.md](docs/VLM%20Pre-Labeling%20Sprint%20Guide.md)
+See [VLM workflows guide](vlm/VLM%20Pre-Labeling%20Sprint%20Guide.md)
 for the shard workflow and [vlm/benchmark/README.md](vlm/benchmark/README.md)
 for benchmark setup and execution.
