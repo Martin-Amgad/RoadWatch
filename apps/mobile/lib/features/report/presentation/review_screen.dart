@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:roadwatch_mobile/core/widgets/detection_image.dart';
 
 import '../../../app/router.dart';
 import '../../../core/errors/error_messages.dart';
@@ -12,7 +15,6 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_header.dart';
 import '../../../core/widgets/inline_error_banner.dart';
 import '../../../core/widgets/location_row.dart';
-import '../../../core/widgets/photo_preview.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/sticky_action_bar.dart';
 import '../../../providers.dart';
@@ -64,6 +66,42 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     return null;
   }
 
+  List<DetectionBox> _detectionBoxes(ReportDraftState draft) {
+    final analysis = draft.analysis;
+    final detections = analysis?.detections;
+    if (draft.isAnalyzing || analysis == null || detections == null) {
+      return const [];
+    }
+
+    String tail(Object? o) => o == null ? '' : o.toString().split('.').last;
+    String cap(String s) =>
+        s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+
+    final severity = cap(tail(analysis.severity));
+    final boxes = <DetectionBox>[];
+
+    for (final d in detections) {
+      final bbox = d.bbox;
+      if (bbox == null || bbox.length < 4) continue; // skip malformed boxes
+
+      final rawClass = tail(d.classId);
+      final className = (rawClass.isEmpty || int.tryParse(rawClass) != null)
+          ? tail(analysis.damageCategory)
+          : rawClass;
+
+      boxes.add(
+        DetectionBox(
+          className: className,
+          confidence: d.confidence,
+          bbox: bbox,
+          // Severity belongs to the whole analysis, so only the first box gets
+          // a badge. Use `severity` for every box if you'd rather repeat it.
+        ),
+      );
+    }
+    return boxes;
+  }
+
   @override
   Widget build(BuildContext context) {
     final draft = ref.watch(reportDraftProvider);
@@ -77,17 +115,15 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            AppHeader(
-              title: strings.reviewTitle,
-              onBack: () => context.pop(),
-            ),
+            AppHeader(title: strings.reviewTitle, onBack: () => context.pop()),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
                   if (image != null)
-                    PhotoPreview(
-                      image: image,
+                    DetectionImage(
+                      file: File(image.path),
+                      detections: _detectionBoxes(draft),
                       retakeLabel: strings.retake,
                       onRetake: () => controller.pickPhoto(PhotoSource.camera),
                     ),
@@ -135,8 +171,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                 label: draft.isSubmitting
                     ? strings.submittingReport
                     : hasNoDetections
-                        ? strings.submitAnyway
-                        : strings.submitReport,
+                    ? strings.submitAnyway
+                    : strings.submitReport,
                 isLoading: draft.isSubmitting,
                 onPressed: draft.canSubmit ? _submit : null,
               ),
@@ -167,11 +203,7 @@ class _NoteField extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.edit_note,
-                size: 18,
-                color: AppColors.secondary,
-              ),
+              const Icon(Icons.edit_note, size: 18, color: AppColors.secondary),
               const SizedBox(width: AppSpacing.sm),
               Text(strings.noteLabel, style: AppTextStyles.labelLg),
             ],
