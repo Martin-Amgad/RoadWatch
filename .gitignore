@@ -75,7 +75,6 @@ coverage/
 *.heif
 *.avif
 *.zip
-*.json
 *.jsonl
 *.txt
 
@@ -96,7 +95,6 @@ coverage/
 *.heif
 *.avif
 *.zip
-*.json
 *.jsonl
 *.txt
 *.pt

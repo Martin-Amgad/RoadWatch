@@ -53,22 +53,37 @@ export function AllReportsPage() {
   const severity = oneOf<SeverityLabel | 'All'>(SEVERITY_OPTIONS, params.get('severity'), 'All');
   const status = oneOf<StatusFilter>(STATUS_OPTIONS, params.get('status'), 'All');
   const sort: SortMode = params.get('sort') === 'newest' ? 'newest' : 'severity';
+  
+  // NEW: Toggle for hiding duplicates
+  const hideDuplicates = params.get('hideDuplicates') === 'true';
 
-  const filtered = useMemo(
-    () => sortReports(filterReports(reports, { query, category, severity, status }), sort),
-    [reports, query, category, severity, status, sort],
-  );
+  // NEW: Filter and group duplicates
+  const filtered = useMemo(() => {
+    let result = sortReports(filterReports(reports, { query, category, severity, status }), sort);
+    
+    if (hideDuplicates) {
+      const seenClusters = new Set<number>();
+      result = result.filter((report) => {
+        // Keep all reports that are not in a cluster (null)
+        if (report.cluster_id === null) return true;
+        // If we've seen this cluster_id already, drop it
+        if (seenClusters.has(report.cluster_id)) return false;
+        // Otherwise, mark it as seen and keep it
+        seenClusters.add(report.cluster_id);
+        return true;
+      });
+    }
+    return result;
+  }, [reports, query, category, severity, status, sort, hideDuplicates]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = Math.min(pageCount, Math.max(1, Number(params.get('page')) || 1));
   const start = (page - 1) * PAGE_SIZE;
   const visible = filtered.slice(start, start + PAGE_SIZE);
-  const hasFilters = Boolean(query) || category !== 'All' || severity !== 'All' || status !== 'All';
+  const hasFilters = Boolean(query) || category !== 'All' || severity !== 'All' || status !== 'All' || hideDuplicates;
 
   /** Update URL params; anything other than paging resets to page 1. */
   function update(changes: Record<string, string | null>) {
-    // Start from the live URL: React Router's functional setter can see stale params when
-    // two changes land before a re-render, which would drop the first change.
     const next = new URLSearchParams(window.location.search);
     for (const [key, value] of Object.entries(changes)) {
       if (value === null || value === '' || value === 'All' || (key === 'sort' && value === 'severity'))
@@ -80,7 +95,7 @@ export function AllReportsPage() {
     setParams(next, { replace: 'q' in changes });
   }
 
-  const clearFilters = () => update({ q: null, category: null, severity: null, status: null });
+  const clearFilters = () => update({ q: null, category: null, severity: null, status: null, hideDuplicates: null });
 
   return (
     <>
@@ -109,6 +124,16 @@ export function AllReportsPage() {
           onChange={(v) => update({ severity: v })}
         />
         <FilterSelect label="Status" value={status} options={STATUS_OPTIONS} onChange={(v) => update({ status: v })} />
+        
+        {/* NEW: Hide duplicates toggle */}
+        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={hideDuplicates}
+            onChange={(e) => update({ hideDuplicates: e.target.checked ? 'true' : null })}
+          />
+          Hide duplicate clusters
+        </label>
       </div>
 
       <div className="list-meta">
