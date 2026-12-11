@@ -42,15 +42,9 @@
 }
 
 .sidebar__logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
   height: 36px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: transparent;
-  padding: 4px; /* <--- ADD THIS to give the SVG a tiny bit of breathing room */
+  width: auto;
+  flex: none;
 }
 
 .sidebar__name {

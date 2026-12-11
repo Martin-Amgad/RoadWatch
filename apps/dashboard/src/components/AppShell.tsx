@@ -38,19 +38,7 @@ export function AppShell() {
 
       <aside className="sidebar" aria-label="Primary">
         <div className="sidebar__brand">
-          <span className="sidebar__logo" aria-hidden>
-  <span className="sidebar__logo" aria-hidden>
-  <img 
-    src="/logo.svg" 
-    alt="RoadWatch Logo" 
-    style={{ 
-      width: '100%', 
-      height: '100%', 
-      objectFit: 'contain' 
-    }} 
-  />
-</span>
-          </span>
+          <img className="sidebar__logo" src="/logo.svg" alt="RoadWatch logo" />
           <span className="sidebar__name">RoadWatch</span>
         </div>
 
