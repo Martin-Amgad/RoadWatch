@@ -99,3 +99,4 @@ coverage/
 
 
 localfiles/*
+!docs/Project Infographic.jpg
