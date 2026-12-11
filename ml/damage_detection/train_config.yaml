@@ -1,11 +1,14 @@
-model: yolov8n.pt
-data: data/datasets/full/yolo_full_7class/data.yaml
-epochs: 5
+model: yolov8s.pt
+data: data/datasets/full/yolo_clean_v1/data.yaml
+epochs: 70
 imgsz: 640
 batch: 16
 seed: 0
 patience: 15
-workers: 4
+workers: 2
 device: 0
 project: runs
-name: full_smoke
+name: baseline_v2
+
+
+
