@@ -223,20 +223,16 @@ experiment record and has been reviewed.
 
 ### API keys
 
-The current configuration makes requests to Google Gemini and Groq:
+The current configuration makes requests to Google Gemini:
 
 | Configured model | Provider | Environment variable |
 | --- | --- | --- |
 | `gemini_flash` (`gemini-3.5-flash-lite`) | Gemini | `GEMINI_API_KEY` |
-| `qwen_vision_groq` (`qwen/qwen3.8-27b`) | Groq OpenAI-compatible API | `GROQ_API_KEY` |
-| `gemma4_ai_studio` (`gemma-4-31b-it`) | Gemini | `GEMINI_API_KEY` |
 
-Create a repository-root `.env` file and add the keys for the providers you
-will run:
+Create a repository-root `.env` file:
 
 ```dotenv
 GEMINI_API_KEY=replace_with_your_Gemini_key
-GROQ_API_KEY=replace_with_your_Groq_key
 ```
 
 `src/utils.py` loads `.env` with `python-dotenv`. The root `.gitignore` excludes
@@ -445,7 +441,8 @@ experiment should be isolated from the default run.
 The supported provider values in code are `google`/`gemini`,
 `openai`/`openai_compatible`/`openrouter`/`groq`, and `anthropic`. A provider
 must have its matching key in the process environment. The current model
-entries are the source of truth for the three models run by the commands below.
+entries are the source of truth for the models run by the commands below; the
+checked-in configuration currently contains one model.
 
 ### Prompt
 
@@ -551,20 +548,19 @@ python .\ml\vlm\benchmark\src\test_connections.py --config .\ml\vlm\benchmark\co
 ```
 
 This step requires a valid API key for every configured model, a prepared
-manifest/crop, provider internet access, and available quota. It makes three
-requests with the current configuration.
+manifest/crop, provider internet access, and available quota. It makes one
+request with the current configuration.
 
 ### Step 7: Run the main benchmark
 
-The runner makes one request per new object per model. The current sample has
-150 objects, so the complete three-model run makes up to 450 inference
-requests. Follow provider quotas; increase `--sleep` or use `--limit` to pace
-or divide a run.
+The runner makes one request per new object per model. Estimate total requests
+from the current manifest row count multiplied by the number of configured
+models; older sample reports in this guide reflect a previous configuration.
+Follow provider quotas; increase `--sleep` or use `--limit` to pace or divide a
+run.
 
 ```powershell
 python .\ml\vlm\benchmark\src\run_benchmark.py --config .\ml\vlm\benchmark\config.yaml --model gemini_flash --sleep 2
-python .\ml\vlm\benchmark\src\run_benchmark.py --config .\ml\vlm\benchmark\config.yaml --model qwen_vision_groq --sleep 2
-python .\ml\vlm\benchmark\src\run_benchmark.py --config .\ml\vlm\benchmark\config.yaml --model gemma4_ai_studio --sleep 2
 ```
 
 To try a small batch first, add `--limit 5` to a command. Later run the command
@@ -584,8 +580,8 @@ different experiments: existing successful IDs will be skipped.
 ### Step 8: Run the optional repeatability experiment
 
 The repeatability test selects 20 objects across classes and sends each object
-twice to each configured model (up to 120 requests total with three models).
-Run after crops have passed validation:
+twice to each configured model (up to 40 requests with the current
+configuration). Run after crops have passed validation:
 
 ```powershell
 python .\ml\vlm\benchmark\src\repeatability_test.py --config .\ml\vlm\benchmark\config.yaml --sleep 2
@@ -679,7 +675,7 @@ Under `results/evaluation/`:
 - `confusion_matrices.md` — rendered confusion matrices and valid sample
   counts.
 - `cross_model_consensus.json` — unanimous/majority/disagreement counts for
-  objects with valid results from all three configured models.
+  objects with valid results from all configured models.
 - `repeatability_summary.csv` and `repeatability_report.md` — label and review
   consistency across repeated calls, when the repeatability step was run.
 
@@ -807,12 +803,15 @@ requires installing the packages, obtaining/authorizing all datasets, labeling
 the human reference set, and making provider API calls; it was not run as part
 of this documentation update.
 
-In the inspected workspace, the sample validation report records **150 crops,
-30 per class, and `PASSED`**. The configured Attain WS v2 directory had 847
-images but XML labels and no YOLO `.txt` label files, so it was not usable by
-the current sampler. The current configuration also includes the provisionally
-excluded N-RDD India subset. Resolve these data-policy/format issues before
-calling a run fully reproducible.
+The checked-in sample validation report records **150 crops, 30 per class, and
+`PASSED`**, but it reflects an older five-class sample. The current
+configuration has seven target classes and one model, so regenerate and
+validate the sample before using its historical counts or results. The
+configured Attain WS v2 directory had 847 images but XML labels and no YOLO
+`.txt` label files, so it was not usable by the current sampler. The current
+configuration also includes the provisionally excluded N-RDD India subset.
+Resolve these data-policy/format issues before calling a run fully
+reproducible.
 
 The pipeline has no automated data downloader, annotation converter,
 annotation-quality audit, completeness gate for full model predictions, or

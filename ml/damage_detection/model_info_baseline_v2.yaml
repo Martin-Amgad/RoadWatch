@@ -1,0 +1,69 @@
+# Model handoff info (Person B -> Person C / backend)
+# Keep this file in ml/damage_detection/. Update it every time a new model is handed off.
+# Do NOT commit the weights file itself (.pt); share it through the team Drive.
+
+model_version: 1.1.0
+status: production         # v2 is the chosen baseline model; ready for backend integration
+date_trained: 2026-12-11
+
+weights_file: roadwatch_v1.1.0_baseline.pt   # copy this from runs/baseline_v2/weights/best.pt
+base_model: yolov8s.pt                       # Upgraded from Nano (n) to Small (s)
+task: object detection
+imgsz: 640
+
+training:
+  run_name: baseline_v2
+  epochs: 70
+  batch: 16
+  seed: 0
+  hardware: NVIDIA GeForce RTX 5060 Laptop GPU
+
+dataset:
+  name: yolo_clean_v1
+  built_with: ml/dataset_tools/build_yolo_full_dataset.py
+  max_images_per_class: 6000
+  seed: 42
+  images: {train: 17307, val: 2163, test: 2163}
+
+# Same ids and order as ml/damage_detection/classes.yaml. The class check at startup must pass.
+classes:
+  0: longitudinal_crack
+  1: transverse_crack
+  2: alligator_crack
+  3: pothole
+  4: trash_pile
+  5: drainage_issues
+  6: damaged_infrastructure
+
+inference_defaults:
+  conf: 0.267      # Recommended threshold based on F1-Confidence curve peak
+  imgsz: 640
+
+# Scores are on the HELD-OUT TEST split (evaluated once on 2026-12-11).
+metrics_test:
+  mAP50: 0.589
+  mAP50_95: 0.319
+  precision: 0.643
+  recall: 0.552
+  per_class_mAP50:
+    longitudinal_crack: 0.599
+    transverse_crack: 0.550
+    alligator_crack: 0.664
+    pothole: 0.722
+    trash_pile: 0.513
+    drainage_issues: 0.484
+    damaged_infrastructure: null  # 0 test images; cannot be evaluated
+
+performance:
+  inference_speed_ms: 6.1      # Measured on GPU (preprocess + inference + postprocess)
+
+software:
+  python: 3.12.10
+  ultralytics: 8.4.228     # please use the same version when loading the weights
+  torch: 2.11.0+cu128
+
+known_limitations:
+  - "damaged_infrastructure (class 6) is unsupported: 346 train boxes and 0 test boxes; it is not evaluated."
+  - "drainage_issues (class 5) has low recall (0.462); the model misses roughly half of real drainage issues."
+  - "Model was trained on dashcam-style images; performance on local handheld phone photos is unverified and likely weaker (domain gap)."
+  - "Class IDs and output format are final and will not change in future versions."
