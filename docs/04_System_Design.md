@@ -28,6 +28,12 @@ RoadWatch follows a three-tier client-server architecture where the FastAPI back
                          └──────────────────┘  └──────────────────┘
 ```
 
+### 4.2.1 Mobile App Component Architecture
+The Flutter app separates screens, workflow state, domain data, and service adapters using Riverpod and GoRouter:
+*   **Draft Controller:** Owns the in-memory report draft, coordinates parallel photo analysis and GPS lookup.
+*   **Repositories:** `ApiReportRepository` uses Dio to communicate with the backend. `MockReportRepository` allows local UI testing via a `USE_MOCK` environment flag.
+*   **Local Storage:** Uses `shared_preferences` to remember privacy acceptance and language choice (English/Arabic RTL). 
+
 ## 4.3 Database Design & Schema
 
 The database uses PostgreSQL with the PostGIS extension for spatial queries. 
@@ -54,38 +60,34 @@ The database uses PostgreSQL with the PostGIS extension for spatial queries.
 ## 4.4 Data Flow & System Behavior
 
 ### 4.4.1 Sequence Diagram: Report Submission
-This diagram shows the exact flow of data between the Flutter app, the FastAPI backend, the ML models, and the Database/Storage.
+This diagram shows the exact flow of data, including parallel analysis and GPS lookup on the mobile client.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Citizen
-    participant App as Flutter App
+    participant App as Mobile app
+    participant GPS as Device Location
     participant API as FastAPI Backend
-    participant YOLO as YOLOv8n Detector
-    participant ConvNeXt as ConvNeXt Severity
-    participant DB as Supabase (Postgres)
-    participant Storage as Supabase (Storage)
+    participant AI as Backend AI (YOLO/ConvNeXt)
+    participant Store as Backend Persistence
 
-    Citizen->>App: Takes photo & gets GPS
-    App->>API: POST /api/v1/analyze (Image)
-    API->>API: Validate image size & format
-    API->>YOLO: detect(image_bytes)
-    YOLO-->>API: Returns bounding boxes & classes
-    API->>ConvNeXt: severity(image, detections)
-    ConvNeXt-->>API: Returns severity label & score
-    API->>Storage: Upload image to pending/
-    API-->>App: Returns analysis_id, boxes, severity
-    App->>Citizen: Displays preview with boxes
-    
-    Citizen->>App: Clicks "Submit Report"
-    App->>API: POST /api/v1/reports (analysis_id, lat, lon)
-    API->>Storage: Move image pending/ to reports/
-    API->>DB: INSERT INTO reports
-    API->>DB: DELETE FROM analyses
-    API->>API: Recompute DBSCAN clusters
-    API-->>App: Returns report_id & status
-    App->>Citizen: Shows Success Screen
+    Citizen->>App: Take photo or choose from gallery
+    par Analyze selected photo
+        App->>API: POST /api/v1/analyze (multipart image)
+        API->>AI: Detect damage and score severity
+        API->>Store: Store pending analysis and image
+        API-->>App: analysis_id and preliminary result
+    and Locate device
+        App->>GPS: Request permission and coordinates
+        GPS-->>App: Coordinates or location state
+    end
+    App-->>Citizen: Review image, result, location, note
+    Citizen->>App: Submit report
+    App->>API: POST /api/v1/reports (analysis_id, coordinates, note)
+    API->>Store: Persist report and move image reference
+    API-->>App: report_id and report summary
+    App-->>Citizen: Show confirmation
 ```
 
 ### 4.4.2 State Diagram: Report Lifecycle
@@ -104,10 +106,16 @@ stateDiagram-v2
     end note
 ```
 
+### 4.4.3 Mobile Error Handling Flow
+*   **No Detection:** The app displays "No supported road damage detected" but allows the user to "Submit anyway" for manual review.
+*   **Expired Analysis:** If submission returns `analysis_expired`, the controller automatically re-analyzes the same photo and retries submission once.
+*   **Location Denied:** The app blocks submission, shows a retry button, and offers a link to device settings.
+
 ## 4.5 UI/UX Design
-*(Wireframes and Mockups are stored in the `docs/ui_ux/` directory. This includes screenshots of the Flutter mobile app and the React dashboard).*
+*(Wireframes and Mockups are stored in the `docs/ui_ux/` directory and `apps/mobile/lib/UI_Mockups/`).*
 
 *   **Design Principles:** 
-    *   Clean, high-contrast interface for outdoor visibility.
+    *   Simple, task-focused flow (Take photo → Review → Submit).
     *   Prominent "Preliminary AI" disclaimers on all AI outputs.
     *   Severity color-coding (Red = High, Yellow = Medium, Green = Low).
+    *   Full English/Arabic localization with RTL support.
