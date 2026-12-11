@@ -87,6 +87,43 @@ def detect(image_bytes: bytes) -> list[dict[str, Any]]:
         )
     ]
 def detect_and_plot(image_bytes: bytes) -> tuple[list[dict[str, Any]], bytes]:
+    """Returns the detections AND the image bytes with boxes drawn on it."""
+    model = load_model()
+    
+    # 1. Decode the image (YOLO expects BGR)
+    img_array = _decode_image(image_bytes)
+    
+    result = model.predict(
+        img_array,
+        conf=CONFIDENCE_THRESHOLD,
+        imgsz=IMAGE_SIZE_PX,
+        verbose=False,
+    )[0]
+    
+    # 2. Get the raw detections
+    boxes = result.boxes
+    detections = [
+        _build_detection(class_id, confidence, bbox, model.names)
+        for class_id, confidence, bbox in zip(
+            boxes.cls.tolist(), boxes.conf.tolist(), boxes.xyxy.tolist()
+        )
+    ]
+    
+    # 3. Get the plotted array (OpenCV BGR format)
+    plotted_array = result.plot()
+    
+    # 4. Convert BGR back to RGB so the dashboard shows normal colors
+    import cv2
+    plotted_rgb = cv2.cvtColor(plotted_array, cv2.COLOR_BGR2RGB)
+    
+    # 5. Save as JPEG
+    from PIL import Image
+    import io
+    plotted_pil = Image.fromarray(plotted_rgb)
+    buffer = io.BytesIO()
+    plotted_pil.save(buffer, format="JPEG", quality=90)
+    
+    return detections, buffer.getvalue()
     """Returns the normal detections, AND the image bytes with boxes drawn on it."""
     model = load_model()
     result = model.predict(
