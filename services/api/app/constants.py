@@ -21,11 +21,4 @@ SIGNED_URL_TTL_SECONDS = 3600
 PENDING_PREFIX = "pending"
 REPORTS_PREFIX = "reports"
 
-DAMAGE_CATEGORY_PRIORITY: tuple[str, ...] = (
-    "pothole",
-    "alligator_crack",
-    "transverse_crack",
-    "longitudinal_crack",
-)
-
 WARM_UP_IMAGE_SIZE_PX = 64

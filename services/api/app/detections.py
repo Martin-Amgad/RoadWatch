@@ -1,24 +1,35 @@
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from .constants import DAMAGE_CATEGORY_PRIORITY
 from .domain import Detection
 
 
 def select_primary_detection(detections: Sequence[Detection]) -> Detection | None:
     if not detections:
         return None
-    return min(detections, key=_priority_key)
+    # Return the highest confidence overall
+    return max(detections, key=lambda d: d.confidence)
 
 
-def _priority_key(detection: Detection) -> tuple[int, float]:
-    unknown_rank = len(DAMAGE_CATEGORY_PRIORITY)
-    rank = (
-        DAMAGE_CATEGORY_PRIORITY.index(detection.class_name)
-        if detection.class_name in DAMAGE_CATEGORY_PRIORITY
-        else unknown_rank
-    )
-    return rank, -detection.confidence
+def get_top_detections(detections: Sequence[Detection], limit: int = 5) -> list[Detection]:
+    """
+    Returns the primary detection, plus up to (limit - 1) other detections
+    that have the SAME class_name as the primary.
+    """
+    if not detections:
+        return []
+
+    # 1. Find the absolute highest confidence detection (the primary)
+    primary = max(detections, key=lambda d: d.confidence)
+    
+    # 2. Filter to only keep detections of the exact same class
+    same_class = [d for d in detections if d.class_name == primary.class_name]
+    
+    # 3. Sort them by confidence (highest first)
+    same_class.sort(key=lambda d: d.confidence, reverse=True)
+    
+    # 4. Return the top N (default 5)
+    return same_class[:limit]
 
 
 def detections_to_json(detections: Sequence[Detection]) -> list[dict[str, Any]]:
