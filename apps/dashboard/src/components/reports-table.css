@@ -90,6 +90,15 @@
   display: block;
   width: 56px;
   height: 40px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background-color: var(--border-soft); /* adds a nice gray background if the image is small */
+}
+
+.rt__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* THIS SHOWS THE FULL IMAGE */
 }
 
 .rt--compact td {
