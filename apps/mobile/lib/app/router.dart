@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:roadwatch_mobile/features/splash/splash_screen.dart';
 
 import '../features/onboarding/privacy_screen.dart';
 import '../features/report/presentation/confirmation_screen.dart';
@@ -9,6 +10,7 @@ import '../features/report/presentation/review_screen.dart';
 import '../providers.dart';
 
 abstract final class AppRoutes {
+  static const splash = '/splash';
   static const String privacy = '/privacy';
   static const String home = '/';
   static const String review = '/review';
@@ -19,6 +21,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   final preferences = ref.read(preferencesProvider);
 
   String? guard(String location) {
+    if (location == AppRoutes.splash)
+      return null; // Always allow splash screen to be shown
     final isPrivacyAccepted = preferences.isPrivacyAccepted;
     if (!isPrivacyAccepted) {
       return location == AppRoutes.privacy ? null : AppRoutes.privacy;
@@ -37,9 +41,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   }
 
   return GoRouter(
-    initialLocation: AppRoutes.home,
+    initialLocation: AppRoutes.splash,
     redirect: (context, state) => guard(state.matchedLocation),
     routes: [
+      GoRoute(path: AppRoutes.splash, builder: (_, __) => const SplashScreen()),
       GoRoute(
         path: AppRoutes.privacy,
         builder: (context, state) => const PrivacyScreen(),
