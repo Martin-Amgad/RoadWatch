@@ -267,10 +267,9 @@
 .details-photo__frame {
   overflow: hidden;
   border-radius: var(--radius-md);
-  background: var(--surface-sunken, #f3f4f6); /* Light background for empty space */
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  background: #f3f4f6;
+  /* DO NOT INCLUDE: filter: grayscale(100%); */
+  /* DO NOT INCLUDE: object-fit: cover; */
 }
 
 .details-photo__frame > svg,

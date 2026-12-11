@@ -108,8 +108,21 @@ export function ReportDetailsPage() {
         <div className="details-main">
           <figure className="details-photo">
             <div className="details-photo__frame">
-              <ReportPhoto report={report} />
-            </div>
+  {report.image_url ? (
+    <img 
+      src={report.image_url} 
+      alt="YOLO Detection" 
+      style={{ 
+        width: '100%', 
+        height: '100%', 
+        objectFit: 'contain', /* Shows the full image without cropping */
+        backgroundColor: '#f3f4f6' 
+      }} 
+    />
+  ) : (
+    <span className="photo-missing">No Image</span>
+  )}
+</div>
             <figcaption>Original citizen photograph · {formatDateTime(report.created_at)}</figcaption>
           </figure>
 
