@@ -86,3 +86,34 @@ def detect(image_bytes: bytes) -> list[dict[str, Any]]:
             boxes.cls.tolist(), boxes.conf.tolist(), boxes.xyxy.tolist()
         )
     ]
+def detect_and_plot(image_bytes: bytes) -> tuple[list[dict[str, Any]], bytes]:
+    """Returns the normal detections, AND the image bytes with boxes drawn on it."""
+    model = load_model()
+    result = model.predict(
+        _decode_image(image_bytes),
+        conf=CONFIDENCE_THRESHOLD,
+        imgsz=IMAGE_SIZE_PX,
+        verbose=False,
+    )[0]
+    
+    # 1. Get the detections (same as before)
+    boxes = result.boxes
+    detections = [
+        _build_detection(class_id, confidence, bbox, model.names)
+        for class_id, confidence, bbox in zip(
+            boxes.cls.tolist(), boxes.conf.tolist(), boxes.xyxy.tolist()
+        )
+    ]
+    
+    # 2. Get the image with boxes drawn on it
+    # Ultralytics has a built-in method for this!
+    plotted_array = result.plot() 
+    
+    # 3. Convert the numpy array back to JPEG bytes
+    from PIL import Image
+    import io
+    plotted_pil = Image.fromarray(plotted_array)
+    buffer = io.BytesIO()
+    plotted_pil.save(buffer, format="JPEG")
+    
+    return detections, buffer.getvalue()

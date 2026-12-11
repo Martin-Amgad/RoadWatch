@@ -26,19 +26,19 @@ class AnalysisService:
         self._analyses = analyses
 
     def analyze(self, image: ValidatedImage) -> Analysis:
-        detections = self._detector.detect(image.content)
+        # 1. Unpack both detections and the new plotted image bytes
+        detections, plotted_bytes = self._detector.detect(image.content)
         
         # Severity model gets ALL detections to find the worst one
         severity = self._severity_scorer.score(image.content, detections, image.width, image.height)
         
-        # Primary is the highest confidence overall
         primary = select_primary_detection(detections)
-        
-        # We only save the primary + up to 4 others of the SAME category
         top_detections = get_top_detections(detections, limit=5)
 
         analysis_id = uuid4()
-        pending_path = f"{PENDING_PREFIX}/{analysis_id}.{image.extension}"
+        # Force .jpg since we saved as JPEG in the ML code
+        pending_path = f"{PENDING_PREFIX}/{analysis_id}.jpg" 
+        
         new_analysis = NewAnalysis(
             id=analysis_id,
             image_path=pending_path,
@@ -50,16 +50,15 @@ class AnalysisService:
             severity=severity,
         )
 
-        # -------------------------------------------------------------
-        # THIS WAS MISSING! Upload the image and save to the database.
-        # -------------------------------------------------------------
-        self._storage.upload(pending_path, image.content, image.content_type)
+        # 2. Upload the PLOTTED image instead of the raw one
+        self._storage.upload(pending_path, plotted_bytes, "image/jpeg")
+        
         try:
             return self._analyses.save_analysis(new_analysis)
         except Exception:
             self._discard_pending_image(pending_path)
             raise
-
+        
     def _discard_pending_image(self, pending_path: str) -> None:
         try:
             self._storage.delete(pending_path)

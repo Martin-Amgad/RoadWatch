@@ -28,16 +28,20 @@ def _load_function(module_name: str, function_name: str) -> Callable:
 class MlDetector:
     def __init__(self, model_version: str) -> None:
         self.model_version = model_version
-        self._detect = _load_function(DETECT_MODULE, "detect")
+        # Load the new function
+        self._detect_and_plot = _load_function(DETECT_MODULE, "detect_and_plot")
 
     def warm_up(self) -> None:
         blank = Image.new("RGB", (WARM_UP_IMAGE_SIZE_PX, WARM_UP_IMAGE_SIZE_PX))
         buffer = io.BytesIO()
         blank.save(buffer, format="PNG")
-        self._detect(buffer.getvalue())
+        # FIXED: Call the new function
+        self._detect_and_plot(buffer.getvalue())
 
-    def detect(self, image_bytes: bytes) -> Sequence[Detection]:
-        return tuple(detection_from_mapping(item) for item in self._detect(image_bytes))
+    def detect(self, image_bytes: bytes) -> tuple[Sequence[Detection], bytes]:
+        raw_dets, plotted_bytes = self._detect_and_plot(image_bytes)
+        detections = tuple(detection_from_mapping(item) for item in raw_dets)
+        return detections, plotted_bytes
 
 
 class MlSeverityScorer:
