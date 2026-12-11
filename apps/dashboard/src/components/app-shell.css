@@ -42,13 +42,14 @@
 }
 
 .sidebar__logo {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 7px;
-  background: var(--green-700);
-  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;       /* Slightly larger container */
+  height: 36px;
+  border-radius: 8px; /* Smooth rounded corners */
+  overflow: hidden;
+  background: transparent; /* Ensure no background color */
 }
 
 .sidebar__name {
